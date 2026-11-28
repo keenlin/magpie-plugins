@@ -1,4 +1,4 @@
-# @magpie-community/opencode-factory-auth
+# magpie-factory-plugin
 
 Signs in to a [Factory](https://factory.ai) (Droid) subscription and sends
 model requests to Factory's API the way `droid` sends them. Provider id:
@@ -145,7 +145,8 @@ Factory's byte limit: compact the conversation or start a new one.
 ## Use
 
 ```sh
-magpie plugin add @magpie-community/opencode-factory-auth
+git clone https://github.com/MrLinWang/magpie-factory-plugin.git
+magpie plugin add ./magpie-factory-plugin
 magpie plugin login factory
 ```
 
@@ -388,3 +389,17 @@ without `$id` fail explicitly because nesting would change their scope.
 Affected streaming tool arguments are buffered until their content block
 is complete. Other events, tool ids, usage and upstream errors pass through;
 an incomplete or invalid argument envelope fails instead of being executed.
+
+## Development
+
+This is a standalone plugin project. Its runtime has no third-party
+dependencies. Install [Bun](https://bun.sh) to run the offline unit and
+contract tests:
+
+```sh
+npm test
+```
+
+## Acknowledgements
+
+This plugin is adapted from the [Factory plugin in magpie-community/plugins](https://github.com/magpie-community/plugins/tree/main/packages/factory).
