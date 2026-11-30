@@ -97,9 +97,8 @@ default 「墨宝」 (13).
 - Option `show_all_models` lists all 62 gateway ids; historical aliases (`-l3`, `-unsafe`, old versions)
   fall back to 262,144 / 131,072 because they publish no multiplier or window.
 - `mobook-image` is declared in `config.models` and `provider.models` with `modalities.output:["image"]`.
-  A stock magpie build lists it in the chat list as well; filing it only under Settings › Models ›
-  Images needs the host-side patch in `patches/draw_mobook.go`, which is not part of the installed
-  binary. Generation works either way.
+  A stock magpie build also lists it in the chat list; that is the host's behaviour — report it to magpie,
+  the package cannot separate it from its side. Generation works either way.
 - `mobook-tts` stays a chat model because `/v1/audio/speech` routes by model.
 - Both media models need the account API key; the plugin fetches it on first use.
 
@@ -286,8 +285,7 @@ magpie plugin on mobook
 - 选项 `show_all_models` 打开后列出网关全部 62 个 id；历史别名（`-l3`、`-unsafe`、旧版本号）没有公开倍率，
   上下文按 262,144 / 131,072 兜底。
 - `mobook-image` 在 `config.models` 与 `provider.models` 里都声明，带 `modalities.output:["image"]`。
-  原版 magpie 里它也会出现在对话模型列表；要让它只进「设置 › 模型 › 图像模型」，需要宿主侧补丁
-  `patches/draw_mobook.go`，而当前安装的 `magpie.exe` 没有这个补丁。补没补都不影响画图。
+  原版 magpie 里它也会出现在对话模型列表；这是宿主行为，请到 magpie 那边反馈，插件侧无法只靠配置分开。画图不受影响。
 - `mobook-tts` 仍是对话模型，因为 `/v1/audio/speech` 按模型路由。
 - 两个媒体模型都需要账号 API Key；插件会在首次用到时自动补取。
 
