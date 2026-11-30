@@ -64,22 +64,28 @@ MEOO_EXTRA_MODELS=my-model-a,my-model-b
 - **分来源额度条**：按 `activeGrants[].sourceTypeName`（订阅赠送、邀请奖励、登录赠送等）显示 `已消耗 / 总发放` 进度条，并标出该批次最早到期时间 `runsOutAt` 与即将作废额 `runsOut`。
 - **智能路由兼容**：Meoo 积分到期作废而不重置，因此不填 `resetsAt`，仅报告 `runsOutAt` / `runsOut` 以便 Magpie 优先使用最快到期的账号。
 - **套餐版本分组**：读取 `identity.edition` 上报为 `个人版` / `团队版` / `企业版`。
-- **每日登录积分**：`usage` 卡片附带只读的「每日登录」信息；`auth.checkin` 钩子会先查询官方权益接口是否已到账（已到账直接返回 `done`），若绑定了网页 Cookie（`webCookie`）则会直接向 `/api/mc/entitlement/init` 发起纯 HTTP 请求完成领取，否则明确返回不可代签提示，引导用户在默认浏览器打开 `meoo.com` 触发当日发放。
+- **每日登录积分**：`usage` 卡片附带只读的「每日登录」信息；`auth.checkin` 按以下顺序自动处理每日 2,000 积分领取：
+  1. 账号已保存 `webCookie` 时，直接携带 Cookie 调 `/api/mc/entitlement/init` 完成签到（遇初始化等待按前端同款 `[500, 1000, 2000]ms` 退避重查）；
+  2. 未保存 `webCookie`（或旧 Cookie 过期）时，尝试从本机可解密的浏览器/Meoo Cookie 库自动找回**严格校验 `user_id === uid`** 的会话并写回当前账号（绝不把 A 账号 Cookie 错配到 B 账号）；
+  3. 再查询控制面 `entitlement` 与 `points.activeGrants` 中的 `DAILY_LOGIN` 账本日历，若当日（北京时间）已入账直接返回 `done`；
+  4. 仍无网页 Cookie（例如 Windows 下 Edge/Chrome 启用了 App-Bound v20 加密且使用默认浏览器 OAuth）时，明确引导通过「本机浏览器同步授权」或「绑定网页 Cookie」补充网页会话。
 
-## 登录方式（四选一）
+## 登录方式（六选一）
 
 | 方式 | 适用场景 | 说明 |
 | --- | --- | --- |
 | **Meoo 账号（默认浏览器授权，自动取项目 AK）** | 首次登录或常规添加账号 | 调用系统默认浏览器完成 PKCE 授权；若检测到 Magpie 中已有 Meoo 账号，会自动先打开清除旧会话引导页 |
 | **切换 / 登录新 Meoo 账号（先清除浏览器旧登录态）** | 强制切换另一个账号 | 无论是否检测到旧账号，均先引导清除 `meoo.com` 及阿里云 SSO（`account.aliyun.com`）网页登录态后再授权 |
+| **Meoo 账号（本机浏览器同步授权，支持自动每日签到）** | 默认浏览器登录拿不到 Cookie、希望一步启用自动签到 | **零 Playwright 依赖**：优先用系统默认内核（Edge/Chrome/Chromium）在**临时隔离目录**发起 PKCE 登录（每次全新隔离、关闭即删，多账号不串号），通过原生 CDP 同步采集 `webCookie` |
+| **绑定网页 Cookie（为默认浏览器账号开启自动签到）** | 已用默认浏览器登录，只想补齐自动签到 Cookie | 粘贴 `meoo.com` 请求头 Cookie（含 `oneday_sid`、`login_oneday_ticket`），按 `/api/v1/user/me` 返回的 `uid` 精准合并到对应已登录账号，保留原有 OAuth 凭据与 AK |
 | **复用本机登录态** | 已使用 `dsh-meoo-connect` 或 `meoo-proxy` | 严格只读 `$DSH_HOME/meoo/state.json` 或 `~/.meoo-proxy/config.json`，不会回写这两个文件 |
 | **项目服务 AK（`meoo_project_service_v1.…`）** | 不走 OAuth、精确指定某项目 | 校验 `/models` 后保存，按 AK 指纹生成独立 `uid`；支持多 AK 共存（无法读取积分账户） |
 
 ### 多账号切换说明
 
-Meoo 的网页 OAuth 授权依赖浏览器里 `meoo.com` 的登录态（`login_oneday_ticket`、`oneday_sid`）及阿里云 SSO 会话。添加第二个账号时，引导页（`http://127.0.0.1:<port>/oauth/start`）会通过顶层窗口依次访问 `/api/auth/logout` 与阿里云 SSO 退出地址清除旧登录态，再跳转至 Meoo 授权页，确保可以顺利登录新账号。
-
-> 若浏览器拦截了自动弹出的退出窗口，引导页会自动展开手动链接，依次点击退出后再继续授权即可。
+Meoo 的网页 OAuth 授权依赖浏览器里 `meoo.com` 的登录态（`login_oneday_ticket`、`oneday_sid`）及阿里云 SSO 会话：
+- 若使用前两种**系统默认浏览器**方式：添加第二个账号时，引导页（`http://127.0.0.1:<port>/oauth/start`）会通过顶层窗口依次访问 `/api/auth/logout` 与阿里云 SSO 退出地址清除旧登录态后再授权（弹窗被拦截可展开手动链接）。
+- 若使用第三种**本机浏览器同步授权**方式：每次登录都会在系统临时目录创建一个全新隔离浏览器实例（退出即销毁），与日常浏览器及上一账号完全隔离，且在授权回调完成的瞬间通过原生 CDP 读取 `oneday_sid` / `login_oneday_ticket`，一次完成多账号切换与每日自动签到配置。
 
 ## 架构概览
 
@@ -88,11 +94,12 @@ Meoo 的网页 OAuth 授权依赖浏览器里 `meoo.com` 的登录态（`login_o
 ```text
 magpie-meoo-auth
   ├─ 系统默认浏览器 + 回环服务          → /oauth/start 清旧会话 → /oauth/authorize → /oauth/callback（含多项目选择器）
-  ├─ OAuth(PKCE) 换票与轮换续期       → access/refresh token 存宿主账号记录（rotating: true）
+  ├─ 零依赖 CDP 同步授权（临时隔离）     → 一次完成 PKCE + 采集 webCookie（oneday_sid + login_oneday_ticket）
+  ├─ OAuth(PKCE) 换票与轮换续期       → access/refresh token + webCookie 存宿主账号记录（rotating: true）
   ├─ /open/v1/cli-compat/...          → 身份、edition、项目列表、项目服务 AK（自动开通云服务）
   ├─ GET {gateway}/models             → 实时目录 + 候选探针（10 分钟缓存）
   ├─ loader (gatewayFetch)            → baseURL + 项目服务 AK + 1 MiB 请求体自动瘦身
-  └─ usage / checkin                  → 积分进度条、过期时间、每日登录到账状态
+  └─ usage / checkin                  → 积分进度条、过期时间、/api/mc/entitlement/init 自动每日签到
                                           ↓
                        Magpie 模型选择器 / OpenCode Provider 列表
 ```
@@ -157,7 +164,7 @@ opencode auth login   # 选择 秒悟Meoo
 | `项目 xxx 还没开通 Meoo AI 服务` | 在 `meoo.com` 打开对应项目，向对话框发送「帮我开启云服务」让平台开通并签发 AK；若报 `QUOTA_EXCEEDED` 请先释放闲置实例或升级套餐 |
 | `AK 被网关拒绝 (401/403)` | 检查是否误填了 `meoo_ak_` 开头的用户 Key；必须是 `meoo_project_service_v1.` 开头的项目服务 AK |
 | 登录态失效 / `invalid_grant` | Meoo 的 refresh token 每次续期即轮换失效，如在其他端或缓存丢失导致失效，重新授权登录一次即可 |
-| 签到提示 `ineligible` | 默认浏览器 OAuth 不包含网页 HttpOnly Cookie；请在默认浏览器打开 `meoo.com` 首页触发当日 2,000 积分发放 |
+| 签到提示无 Cookie（`ineligible`） | 默认浏览器 PKCE 拿不到 `HttpOnly` 网页 Cookie（且 Windows Edge/Chrome 启用 v20 加密）；可使用「本机浏览器同步授权」重登一次（隔离弹窗自动采集 Cookie），或使用「绑定网页 Cookie」直接贴入请求头 Cookie |
 
 ## 状态与凭证
 
