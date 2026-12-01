@@ -27,6 +27,7 @@ Everything sits on a local loopback proxy: the plugin starts a background superv
 | Linux x64 / arm64 | Yes | Yes — `.desktop` launcher + preload | Primary target, tested daily |
 | macOS arm64 / x64 | Expected | Experimental `~/Applications/Grok Build (Magpie Bridge).app` | **Not verified on hardware** |
 | Windows x64 | Expected | Experimental `cursor-launch.vbs` + shortcut takeover | **Not verified on hardware** |
+| Windows arm64 | Expected | Same as Windows x64 | Native asset is optional; the x64 build runs under emulation |
 
 macOS and Windows are built and packaged, but nobody has run them on a real machine yet. Treat them as a starting point for testing, not as a supported release. Issues with logs are welcome.
 
@@ -60,7 +61,7 @@ cd grok-build-magpie-bridge
 .\setup.ps1 setup       # Windows (or setup.cmd setup)
 ```
 
-`./setup.sh dev` keeps using the locally built `bin/cursor-magpie-bridge` instead of downloading a release binary — useful while iterating on `source.patch`.
+`./setup.sh dev` keeps using the locally built `bin/grok-build-magpie-bridge` instead of downloading a release binary — useful while iterating on `source.patch`.
 
 ## 5. Verify
 
@@ -81,15 +82,23 @@ A healthy install prints one line per subsystem:
 `--json` gives the same data for scripts. On Linux the service should also be active:
 
 ```bash
-systemctl --user status local.magpie.cursor-bridge.service
-journalctl --user -u local.magpie.cursor-bridge.service -f
+systemctl --user status local.magpie.grok-build-bridge.service
+journalctl --user -u local.magpie.grok-build-bridge.service -f
 ```
 
 ## 6. Upgrade, Rename, Uninstall
 
 **Upgrade.** `magpie plugin update`, or re-run `./setup.sh setup`. Old releases are pruned so only the active one stays on disk.
 
-**Rename (0.4.0).** The package used to be `magpie-agent-cursor-bridge-linux`. Setup now removes the old plugin directory *and* its entry in `~/.config/magpie/plugins/package.json`, so `magpie plugin update` cannot reinstall it and you do not end up with two Cursor agents. The agent id (`cursor-bridge`), config directory and service name are unchanged, so existing settings carry over.
+**Runtime paths were renamed in 0.4.0.** Re-running `setup` on an install made under the old names migrates it: it stops and removes the old `local.magpie.cursor-bridge` unit, moves `~/.config/magpie-cursor-bridge` and `~/.local/share/magpie-cursor-bridge` to the new names, then rewrites the CA path in Cursor's `argv.json` and the desktop entry. The CA and the settings journal move with it, so Cursor trust survives and `uninstall` still restores your original `settings.json`.
+
+**Renaming from `magpie-agent-cursor-bridge-linux`.** Both packages register the same agent id (`cursor-bridge`), and Magpie loads only the first one it sees. While the old plugin is installed it logs `agent id "cursor-bridge" is magpie-agent-cursor-bridge-linux's too` and never loads the new one — so the new plugin's setup, and with it the migration, never runs. Remove the old plugin first:
+
+```bash
+magpie plugin rm magpie-agent-cursor-bridge-linux
+```
+
+Then toggle the agent on again (or restart Magpie) so `setup` runs; it stages the new release, stops the old supervisor, and prunes any leftover legacy directory or `plugins/package.json` entry. Keep in mind that GitHub redirects the old repository to the new name, so `magpie plugin update` on the old entry can install 0.4.0 code *under the old directory name* — two copies of the same version that still collide on the agent id.
 
 **Uninstall.**
 
@@ -97,7 +106,7 @@ journalctl --user -u local.magpie.cursor-bridge.service -f
 ./setup.sh uninstall
 ```
 
-Stops the service, restores your original `settings.json` values, removes the generated launcher/desktop entry, and deletes staged releases. The local CA and `~/.config/magpie-cursor-bridge` are kept on purpose — remove them manually if you want a clean slate.
+Stops the service, restores your original `settings.json` values, removes the generated launcher/desktop entry, and deletes staged releases. The local CA and `~/.config/grok-build-magpie-bridge` are kept on purpose — remove them manually if you want a clean slate.
 
 ## 7. Commands
 
@@ -116,12 +125,12 @@ Stops the service, restores your original `settings.json` values, removes the ge
 
 | Path | Purpose |
 | :--- | :--- |
-| `~/.config/magpie-cursor-bridge/` | `status.json`, `connection.json`, CA, `settings-journal.json`, logs, `effective.json` |
-| `~/.local/share/magpie-cursor-bridge/releases/<version>/` | Staged release the service runs from |
-| `~/.config/systemd/user/local.magpie.cursor-bridge.service` | Linux unit (regenerated on every `setup`) |
+| `~/.config/grok-build-magpie-bridge/` | `status.json`, `connection.json`, CA, `settings-journal.json`, logs, `effective.json` |
+| `~/.local/share/grok-build-magpie-bridge/releases/<version>/` | Staged release the service runs from |
+| `~/.config/systemd/user/local.magpie.grok-build-bridge.service` | Linux unit (regenerated on every `setup`) |
 | `~/.local/share/applications/` | Linux desktop entry managed by the plugin |
-| `~/Library/LaunchAgents/local.magpie.cursor-bridge.plist` | macOS LaunchAgent |
-| `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\local.magpie.cursor-bridge.vbs` | Windows startup entry |
+| `~/Library/LaunchAgents/local.magpie.grok-build-bridge.plist` | macOS LaunchAgent |
+| `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\local.magpie.grok-build-bridge.vbs` | Windows startup entry |
 
 ## 9. Configuration
 
@@ -134,7 +143,7 @@ The service reads these from its environment:
 | `CURSOR_BRIDGE_RELAY_PORT` | `52407` | Port Cursor is pointed at. Falls back to a free port if it is taken; pin it to keep the address stable. |
 | `CURSOR_BRIDGE_DEBUG` | unset | `1` writes sanitized lifecycle events to `bridge-debug.log` and enables preload diagnostics. |
 | `CURSOR_BRIDGE_RESTART_CURSOR` | unset | `1` restarts Cursor automatically when the proxy address changes. |
-| `CURSOR_BRIDGE_LOCAL_BIN` | unset | `1` uses `bin/cursor-magpie-bridge` from the checkout instead of a release binary. |
+| `CURSOR_BRIDGE_LOCAL_BIN` | unset | `1` uses `bin/grok-build-magpie-bridge` from the checkout instead of a release binary. |
 | `CURSOR_BRIDGE_DOWNLOAD_URL` | unset | Override the engine download URL (mirror or internal build). |
 | `CURSOR_BRIDGE_SETTINGS` | auto-detected | Point at a non-default Cursor `settings.json`. |
 
@@ -142,23 +151,23 @@ Set them for the service through the systemd user manager, not by editing the un
 
 ```bash
 systemctl --user set-environment CURSOR_BRIDGE_RUN_MODE=default
-systemctl --user restart local.magpie.cursor-bridge.service
+systemctl --user restart local.magpie.grok-build-bridge.service
 ```
 
 If you need something persistent and version-proof, use a drop-in, which survives unit regeneration:
 
 ```bash
-systemctl --user edit local.magpie.cursor-bridge.service
-# adds ~/.config/systemd/user/local.magpie.cursor-bridge.service.d/override.conf
+systemctl --user edit local.magpie.grok-build-bridge.service
+# adds ~/.config/systemd/user/local.magpie.grok-build-bridge.service.d/override.conf
 ```
 
 ## 10. Troubleshooting
 
 - **Models do not appear in Cursor.** Restart Cursor after enabling the agent; the picker is populated at startup. Then check that `doctor` reports `state=connected` and the expected `http.proxy`.
 - **The Grok Build / Molten window ignores the proxy.** It must be started from the generated launcher (app menu entry on Linux, `.app` on macOS, rewritten shortcut on Windows). `doctor` shows `Injection: preload=…, launcher=…` — if either is `missing`, re-run `setup`. Close already-running `grok-agents` processes so the new environment is picked up.
-- **Certificate errors inside Cursor.** `doctor` must report `CA cert: present, argv.json=ok`. Re-running `setup` re-issues and re-trusts the CA; `uninstall` does not remove the CA, so a stale cert can also be deleted manually from `~/.config/magpie-cursor-bridge`.
+- **Certificate errors inside Cursor.** `doctor` must report `CA cert: present, argv.json=ok`. Re-running `setup` re-issues and re-trusts the CA; `uninstall` does not remove the CA, so a stale cert can also be deleted manually from `~/.config/grok-build-magpie-bridge`.
 - **Port already in use.** The relay falls back to a free port and rewrites Cursor's setting. If you pinned `CURSOR_BRIDGE_RELAY_PORT`, free it or change the pin.
-- **Logs.** `journalctl --user -u local.magpie.cursor-bridge.service`, plus `supervisor.log`, `supervisor-error.log` and (with `CURSOR_BRIDGE_DEBUG=1`) `bridge-debug.log` under `~/.config/magpie-cursor-bridge/`.
+- **Logs.** `journalctl --user -u local.magpie.grok-build-bridge.service`, plus `supervisor.log`, `supervisor-error.log` and (with `CURSOR_BRIDGE_DEBUG=1`) `bridge-debug.log` under `~/.config/grok-build-magpie-bridge/`.
 
 ## 11. Building And Releasing
 
@@ -170,9 +179,9 @@ All Rust changes live in [source.patch](source.patch) against a pinned `cursor-b
 npm test
 ```
 
-The build writes `bin/cursor-magpie-bridge` (`.exe` on Windows) and records both the engine `--version` and a per-platform SHA-256 in [integrity.json](integrity.json) (`engine_linux_x64`, `engine_darwin_arm64`, …). The build fails if the engine version does not match the pinned `engine_version`.
+The build writes `bin/grok-build-magpie-bridge` (`.exe` on Windows) and records both the engine `--version` and a per-platform SHA-256 in [integrity.json](integrity.json) (`engine_linux_x64`, `engine_darwin_arm64`, …). The build fails if the engine version does not match the pinned `engine_version`.
 
-Releases are tag-driven. `sh scripts/release.sh 0.4.0` bumps `package.json`, `npm-shrinkwrap.json`, `integrity.json` and `CHANGELOG.md`, runs the tests, commits and tags. Pushing the tag starts the CI matrix (Linux x64/arm64, macOS arm64/x64, Windows x64); the `release` job uploads a **draft** release, downloads every asset back, checks it against `SHA256SUMS`, runs `--version` on the Linux x64 binary, and only then flips the release to published.
+Releases are tag-driven. `sh scripts/release.sh 0.4.0` bumps `package.json`, `npm-shrinkwrap.json`, `integrity.json` and `CHANGELOG.md`, runs the tests, commits and tags. Pushing the tag starts the CI matrix (Linux x64/arm64, macOS arm64/x64, Windows x64/arm64); the `release` job uploads a **draft** release, downloads every asset back, checks it against `SHA256SUMS`, runs `--version` on the Linux x64 binary, and only then flips the release to published.
 
 To verify a manual download:
 
