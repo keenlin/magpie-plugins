@@ -1,6 +1,6 @@
 # 腾讯云 Lighthouse AI · magpie / OpenCode 供应商插件
 
-> `0.1.0` · provider id 固定为 **`lighthouse`**
+> `0.1.1` · provider id 固定为 **`lighthouse`**
 >
 > 本文档只描述**当前代码**的行为。版本变更历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 
@@ -58,13 +58,12 @@
 - 表里 9 个 id 与 `src/context.mjs` 的 `modelSpecs()` 逐行一致，`scripts/check.mjs` 会比。
   改表请改源码，再 `node scripts/check.mjs --write`。
 - **`name=lighthouse` 下的可用性实测结果**（本次 fork 时逐模型打真凭据探测）：
-  - 确认可用（8 个）：`deepseek-v4-flash`、`deepseek-v4.1-flash`、`deepseek-v4-pro`、
-    `glm-5.3`、`glm-5.3-flash`、`glm-5.2`、`hy3`、`hy4-preview`；
-  - **`kimi-k3` 未验证，可能不可用**：两次探测都是连接失败（`fetch failed`），
-    拿不到上游应答 → 既不能确认通，也不能确认被拒。所以它留在表里（同一后端的模型目录一致），
-    但**别把它当默认选择**；真要用就先自己打一发看看。
-  - 为什么"表里 9 个"与"能确认 8 个"不一致也不改表：模型数是 `scripts/check.mjs` 的硬断言，
-    删一条等于把「目录形状与上游一致」这条事实也一起删掉；标注可用性才是诚实的做法。
+  - 全部 9 个都确认可用：`deepseek-v4-flash`、`deepseek-v4.1-flash`、`deepseek-v4-pro`、
+    `glm-5.3`、`glm-5.3-flash`、`glm-5.2`、`kimi-k3`、`hy3`、`hy4-preview`。
+  - `kimi-k3` 第一次探测（0.1.1 阶段）两次都是 `fetch failed`，看起来像「不可用」；
+    0.1.1 复测 **3/3 全部拿到真实正文**（7.8s / 30.7s / 22.6s），同时同账号打 `name=orcaterm`
+    的对照组也是通的 —— 所以当时那两次是**连接层抖动**，不是产品线不支持。
+    教训：`fetch failed` 只能说明「这次没连上」，不能说明「这条路不存在」。
 - 别名：`deepseek` / `glm` / `kimi` / `hunyuan` / `moonshot`，以及展示名本身（大小写不敏感）。
   别名会归一成上表的上游 id：老路由不会因为改了模型名而 400。
 - **旧 id 不暴露**：`qwen3` / `deepseek-reasoner` / `kimi-latest` / `hunyuan-turbos` 在界面上
@@ -295,8 +294,8 @@ fork 来源的前缀，两个都认，不会叠成一串）。
 
 说实话的部分，这些不是待办，是设计上的取舍与本 fork 的**未验证面**：
 
-1. **`kimi-k3` 未验证**。`name=lighthouse` 下两次探测都是 `fetch failed`（连接层失败，不是被拒），
-   所以既没确认可用也没确认不可用 —— 见第 2 节。其余 8 个模型在 lighthouse 下确认出字。
+1. **`kimi-k3` 已在 0.1.1 复测确认可用（3/3 真实正文）**。0.1.1 阶段那两次 `fetch failed`
+   是连接层抖动，不是产品线不支持 —— 见第 2 节。
 2. **额度与 OAuth 换票仍指向 orcaterm 产品域名**（4.2 表最后两行）。lighthouse 是否有自己的域名
    未实测，所以不猜。表现：额度可能显示「不可用」，扫码头换出来的 JWT 打到 `name=lighthouse`
    是否 100% 被接受未复测（`uin`+`skey` cookie 一定可以 —— 那是控制台级会话）。
@@ -309,7 +308,7 @@ fork 来源的前缀，两个都认，不会叠成一串）。
    （只桥 `Bash` → `execute_command`、`WebFetch` → `fetch`），由 `LIGHTHOUSE_TOOLS_BRIDGE` 控制。
    ⚠ lighthouse 产品线下这几个原生工具指向哪台主机**未实测**。
 6. **图片仅部分模型支持**：白名单沿用 fork 来源的实测结论（`DeepSeek-V4.1-Flash` 与 `Kimi-K3`
-   能正确读出图里的文字），**未在 lighthouse 下逐模型复测**；而 `kimi-k3` 的可用性本身未验证。
+   能正确读出图里的文字），**未在 lighthouse 下逐模型复测**（`kimi-k3` 的文字能力已在 0.1.1 复测，识图未复测）。
    其余模型 `attachment: false` —— 尤其 **GLM-5.3 收到非空 `files` 直接 400**
    （`rejected by an internal MaaS component`），**Hy3 收下但没视觉**（同一张图两次答不同结果）。
    对不支持的模型，插件会主动把图丢掉，不让请求撞 400。
