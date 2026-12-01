@@ -15,6 +15,17 @@ magpie plugin login stepcode
 
 magpie 窗口里在 Plugins 页安装后点登录即可；仓库带 `magpie-plugin` 话题，也会出现在 Plugins → Discover → Unofficial。OpenCode 用本地路径加载仓库根目录，或在发布到 npm 之后把包名写进 `opencode.json` 的 `"plugin"`，再 `opencode auth login`。
 
+## 与 magpie 内置 StepFun 供应商的区别
+
+magpie 自带的 StepFun / StepFun (China) 用粘贴的 key，按量付费或 Step Plan，登录与请求都不经过 StepCode。
+
+- 登录：这里复用 StepCode 桌面端已经登录的账号，或走 StepCode 自己的浏览器 `cli-login`，不用先复制 key。
+- 请求：带 `x-step-client: stepcode-desktop`，走 StepCode 客户端通道，活动额度与 `step-5` 这类活动模型只在这条通道放行。
+- 模型：内置供应商只看服务端 `/models`；这里再合并 StepCode 客户端的模型表，活动模型也能选。
+- 额度：没有订阅时读活动额度（`ListMyCreditGrants`），内置供应商没有这张卡。
+
+同一个账号在内置供应商和本插件同时登录，花的是同一份额度。
+
 ## 登录方式
 
 登录时三选一：
