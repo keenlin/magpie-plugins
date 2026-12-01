@@ -1,14 +1,14 @@
-# Cursor · Magpie Bridge for Linux
+# Cursor · Magpie Bridge
 
 <p align="center">
   <b>English</b> | <a href="README.zh.md">中文</a>
 </p>
 
-A protocol bridge plugin specifically tailored for **Linux (x64 / arm64)** connecting **Cursor IDE** and the **Magpie** AI Gateway. It allows Cursor on Linux to seamlessly leverage all large models and intelligent routing groups configured in Magpie: model selections appear directly in Cursor's model picker, the default Cursor Auto entry is hidden, and native Cursor login and Tab autocompletion are fully preserved.
+A protocol bridge plugin connecting **Cursor IDE** and the **Magpie** AI Gateway. **Linux (x64 / arm64)** is the primary target; macOS (arm64 / x64) and Windows (x64) builds, launchers and diagnostics are provided on a best-effort basis and have not yet been verified on hardware. It allows Cursor to seamlessly leverage all large models and intelligent routing groups configured in Magpie: model selections appear directly in Cursor's model picker, the default Cursor Auto entry is hidden, and native Cursor login and Tab autocompletion are fully preserved.
 
 ---
 
-## 1. Why a Dedicated Linux Edition?
+## 1. Why Linux-First?
 
 Original upstream (`nodlles`) and community enhanced forks are predominantly geared toward macOS and Windows, often leaving Linux environments plagued with missing native engine binaries, lack of system daemon support, or background subagents hanging indefinitely. This project provides full-stack Linux optimization:
 
@@ -24,8 +24,8 @@ Original upstream (`nodlles`) and community enhanced forks are predominantly gea
   Supports the latest `data_binary` raw Protobuf upstream format with `Cow::Borrowed` zero-copy decoding in Rust, accompanied by exhaustive 3.29+ Protobuf field alignment to prevent 30-second "Connection stalled" timeouts.
 * 🎨 **Smart Model Short-Naming**:
   Cleans verbose multi-segment model tags (e.g., `Opus · routing group · group/opus`) into concise labels (`Opus`, `Sonnet`) to prevent UI truncation in Cursor's compact menus.
-* 📦 **Minimalist & Pure Linux**:
-  Strips all cross-platform precompiled `.exe` binaries, Windows batch files, and macOS scripts. Only contains native Linux components and deterministic patches.
+* 📦 **No Precompiled Binaries in Git**:
+  Every platform's engine is built from the same pinned upstream commit plus a deterministic patch, and released artifacts are verified against `SHA256SUMS`.
 
 ---
 
@@ -63,7 +63,7 @@ Original upstream (`nodlles`) and community enhanced forks are predominantly gea
 ## 3. Installation & Quick Start
 
 ### Prerequisites
-- A Linux operating system (tested on Ubuntu, Debian, Fedora, Arch, Manjaro);
+- Linux (tested on Ubuntu, Debian, Fedora, Arch, Manjaro); macOS and Windows support is experimental and not yet verified on hardware;
 - **Cursor IDE** installed and logged in;
 - **Magpie** installed, running, and configured with at least one active model or routing group.
 
@@ -71,12 +71,12 @@ Original upstream (`nodlles`) and community enhanced forks are predominantly gea
 1. **Install Plugin**:
    Open Magpie → Go to **Plugins** → Add repository:
    ```text
-   github:Ice0828/magpie-agent-cursor-bridge-linux
+   github:Ice0828/grok-build-magpie-bridge
    ```
    Click **Install** to add the plugin.
 2. **Enable Bridge**:
    - In Magpie's **Agents** view, locate **Cursor · Magpie Bridge**, switch it **ON**, and pick your preferred model;
-   - The plugin **silently and automatically handles everything**: downloads the native engine binary (with mirror acceleration and dynamic `SHA256SUMS` verification), configures local CA trust, and registers the `systemd --user` background daemon;
+   - The plugin **silently and automatically handles everything**: downloads the native engine binary (with mirror acceleration and dynamic `SHA256SUMS` verification), configures local CA trust, and registers the background service (`systemd --user` on Linux, LaunchAgent on macOS, Startup entry on Windows);
    - No reboot is required.
 3. **Use inside Cursor**:
    - Open Cursor, click the model selector dropdown in Chat or Composer;
@@ -95,21 +95,28 @@ For offline environments, headless setups, or developer testing:
 ./setup.sh status
 ```
 
+On Windows, use `setup.cmd setup` / `setup.ps1 setup` with the same arguments.
+
 ---
 
 ## 4. Management & CLI Commands
 
-`setup.sh` provides convenient lifecycle commands:
+`setup.sh` (Linux/macOS) and `setup.ps1` / `setup.cmd` (Windows) provide convenient lifecycle commands:
 
 | Command | Description |
 | :--- | :--- |
-| `./setup.sh setup` | Installs systemd service, registers local CA cert, and starts the daemon |
+| `./setup.sh setup` | Installs service, registers local CA cert, and starts the daemon |
 | `./setup.sh status` | Checks bridge connectivity, active model, and proxy port |
+| `./setup.sh doctor` | Runs read-only diagnostics (`--json` supported) for bridge, CA, and Molten injection |
 | `./setup.sh start` | Starts the `systemd --user` background service |
 | `./setup.sh stop` | Stops the background service |
 | `./setup.sh restart` | Restarts the background service |
 | `./setup.sh logs` | Tails live service logs via `journalctl` |
-| `./setup.sh uninstall` | Uninstalls the systemd service and unregisters CA certificates |
+| `./setup.sh uninstall` | Uninstalls the service, restores launcher/desktop entries, and cleans up |
+
+> **Platform Support Matrix**:
+> - **Linux (`x64` / `arm64`)**: Full support (IDE sidebar, Composer, and Grok Build / Molten Agent Window via user `.desktop` launcher + `daemon-proxy-preload.cjs`).
+> - **macOS (`arm64` / `x64`) & Windows (`x64`)**: IDE sidebar & Composer supported. Experimental Molten Agent Window launchers (`~/Applications/Grok Build (Magpie Bridge).app` on macOS, `cursor-launch.vbs` + `setup.cmd` / `setup.ps1` on Windows) are provided.
 
 Standard Linux `systemd` tools can also be used directly:
 ```bash
@@ -135,6 +142,7 @@ Configure behavior in `~/.config/systemd/user/cursor-magpie-bridge.service` or y
 | `CURSOR_BRIDGE_RUN_MODE` | `lite` | `lite` uses In-Memory SQLite (zero disk footprint); set to `default` to persist database records to `data/bridge.db`. |
 | `CURSOR_BRIDGE_SUBAGENT_MODE` | `async` | `async` enables multitask subagent state machine and parent wakeups; set to `sync` to force sequential execution. |
 | `CURSOR_BRIDGE_PROXY_PORT` | random available port | Pin a fixed loopback proxy port to avoid port changes across restarts. |
+| `CURSOR_BRIDGE_DEBUG` | unset | Set to `1` to emit structured non-sensitive bridge lifecycle logs (`bridge-debug.log`) and preload diagnostics. |
 
 ---
 
