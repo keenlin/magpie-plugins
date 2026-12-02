@@ -68,6 +68,12 @@ magpie claude gemini-app/gemini-neon
 magpie codex gemini-app/gemini-hydrogen
 ```
 
+## Turn Timeout
+
+The plugin uses a 600,000 ms (10 minute) default native turn timeout, matching `gemini-app2api`'s maximum. Long-context requests with `tries: 2` have been observed to succeed around 331s, while the previous 300s default could terminate them as `NATIVE_TURN_TIMEOUT`.
+
+If a host or network needs a shorter budget, set `GEMINI_TURN_TIMEOUT_MS` to a value between `5000` and `600000` before starting Magpie. Values outside that range are ignored.
+
 ## Development & Tests
 
 ```bash
