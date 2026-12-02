@@ -16,7 +16,7 @@
 | `acp` | 官方 `vibe-acp` 子进程（ACP + 本机 MCP 回桥） | 官方产品路径，计 **$300 Monthly Vibe 额度** |
 | `direct` | 插件自己，走 OpenAI Chat Completions | 2026-12-01 起，非 Mistral 产品的调用计 **$30 Platform API 额度** |
 
-三者暴露同一份 Vibe surface 模型表，并在用量卡里同时展示计划的两本账。插件确实会在自己返回的响应上标注 `x-magpie-engine: acp`\|`direct`，**但经 Magpie 网关调用时这个头会被网关重建丢弃**——客户端只看得到 `x-magpie-model` 与 `x-magpie-provider`。想确认某轮是谁付的钱，看 `app.log`：**该判据仅对使用 `auto` 引擎的 `/chat/completions` 对话请求有效**——出现 `engine auto: ... using Platform API credits` 就是回落到 **$30 Platform API 额度**，没有这行就是 `vibe-acp` 的 **$300 Vibe 池**（模型列表 / 探测等非对话请求不计费、也不参与该判断；显式配了 `engine: "direct"`/`"acp"` 也不会打 `engine auto:` 日志）。该判据依赖 `app.log` 保留 `debug` 级；面板里打开「输出 ACP 调试日志」（`acp_debug`）后，走 ACP 成功还会多打一条 `engine auto: served by vibe-acp`。再配合用量卡两本账的增量即可交叉确认。
+三者暴露同一份 Vibe surface 模型表，并在用量卡里同时展示计划的两本账。插件确实会在自己返回的响应上标注 `x-magpie-engine: acp`\|`direct`，**但经 Magpie 网关调用时这个头会被网关重建丢弃**——客户端只看得到 `x-magpie-model` 与 `x-magpie-provider`。想确认某轮是谁付的钱，看 `app.log`：**该判据仅对使用 `auto` 引擎的 `/chat/completions` 对话请求有效**——最近一条 `engine auto: serving via direct (Platform API credits; reason=…)` 的 `info`（路线切换时新增一条）或 `engine auto: ... using Platform API credits` 的回落 `warn` 表示 **$30 Platform API 额度**；最近一条 `engine auto: serving via acp (Monthly Vibe)` 表示 `vibe-acp` 的 **$300 Vibe 池**。模型列表 / 探测等非对话请求不计费、也不参与该判断；显式配了 `engine: "direct"`/`"acp"` 也不会打 `engine auto:` 日志。`acp-unavailable` 时还会额外打一条一次性 `warn`；打开「输出 ACP 调试日志」（`acp_debug`）后，走 ACP 成功仍会多打一条 `engine auto: served by vibe-acp`。再配合用量卡两本账的增量即可交叉确认。
 
 Provider id：`mistral-vibe`，与 Magpie 内置的 `mistral` API key provider 相互独立。
 
@@ -69,6 +69,8 @@ uv tool install --python 3.14 mistral-vibe
 vibe-acp --version
 ```
 
+`vibe-acp` 3.1.5 与 3.2.0 都受支持。3.2.0 把 `PromptResponse.usage` 改成单回合增量，插件按流式累计 `_meta` 记账并兼容两种口径，升级 CLI 后不需要改配置。
+
 在 `plugins.json` 里选择它：
 
 ```jsonc
@@ -117,11 +119,14 @@ vibe-acp --version
 | `firstOutputMs` | 720000 | 首字节预算 |
 | `idleMs` | 300000 | 流式 chunk 之间的空闲预算 |
 | `includeApiSurface` | `false` | 是否放出 `codestral` / `ministral` / `pixtral`；也可在 Magpie 面板的 `Show API-surface models` 开关实时切换 |
+| `contextShaping` | `true` | `auto` / `acp` 向宿主公布 Vibe 压缩阈值减 16K 后的窗口；`direct` 始终用原始窗口，设 `false` 可整体回退 |
 
 等待工具结果的计时从工具调用交给客户端时开始，独立于 `sessionTtlMs`。
 优先淘汰空闲会话；没有空闲会话时，才回收超过宽限期的工具会话。
 工具可能运行超过 5 分钟时，可调大 `parkedEvictAfterMs`；超过 30 分钟时，也需调大 `parkedTtlMs`。
 晚到的工具结果会随历史重放到新子进程，无法保留原子进程的温热状态。
+
+`auto` / `acp` 报给宿主的上下文窗口是 `min(max_context_length, round(0.9 × max)) - 16384`：1M 模型显示约 927K，262K 模型显示约 220K。这样宿主会先于 Vibe 自己压缩，避免历史在子进程里静默丢失；`engine: "direct"` 仍报原始窗口。显示值变小是预期行为，不是 bug；遇到客户端异常可用 `contextShaping: false` 回退。
 
 环境变量：`VIBE_ACP_CMD` 覆盖 `vibe-acp` 命令；`HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` / `NO_PROXY` 参与下面的代理自动探测。
 
