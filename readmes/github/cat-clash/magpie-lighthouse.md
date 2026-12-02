@@ -1,6 +1,6 @@
 # 腾讯云 Lighthouse AI · magpie / OpenCode 供应商插件
 
-> `0.1.1` · provider id 固定为 **`lighthouse`**
+> `0.2.0` · provider id 固定为 **`lighthouse`**
 >
 > 本文档只描述**当前代码**的行为。版本变更历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 
@@ -60,8 +60,8 @@
 - **`name=lighthouse` 下的可用性实测结果**（本次 fork 时逐模型打真凭据探测）：
   - 全部 9 个都确认可用：`deepseek-v4-flash`、`deepseek-v4.1-flash`、`deepseek-v4-pro`、
     `glm-5.3`、`glm-5.3-flash`、`glm-5.2`、`kimi-k3`、`hy3`、`hy4-preview`。
-  - `kimi-k3` 第一次探测（0.1.1 阶段）两次都是 `fetch failed`，看起来像「不可用」；
-    0.1.1 复测 **3/3 全部拿到真实正文**（7.8s / 30.7s / 22.6s），同时同账号打 `name=orcaterm`
+  - `kimi-k3` 第一次探测（0.2.0 阶段）两次都是 `fetch failed`，看起来像「不可用」；
+    0.2.0 复测 **3/3 全部拿到真实正文**（7.8s / 30.7s / 22.6s），同时同账号打 `name=orcaterm`
     的对照组也是通的 —— 所以当时那两次是**连接层抖动**，不是产品线不支持。
     教训：`fetch failed` 只能说明「这次没连上」，不能说明「这条路不存在」。
 - 别名：`deepseek` / `glm` / `kimi` / `hunyuan` / `moonshot`，以及展示名本身（大小写不敏感）。
@@ -225,6 +225,36 @@ magpie provider test lighthouse          # 出字验证
 
 ---
 
+## 6.5 四个产品线入口（agent）
+
+实测（2026-12-02，真实控制台 cookie）：`lightai.cloud.tencent.com` 后端挂了 **4 个可用 agent** ——
+`lighthouse`（本插件主产品线）、`orcaterm`、`cvm`、`ssl`。它们共用同一后端、同一份账号凭据、
+**同一个额度池**（`hunyuan_ai` 1000 次/月），所以接入四个入口**不会让额度翻倍**；
+价值在于限流撞墙（10 次/分）时换一个入口能立刻再打。
+
+**用法 —— 模型 id 前缀**（大小写不敏感）：
+
+| 你发什么（经 magpie 网关） | 实际打到 |
+|---|---|
+| `lighthouse/glm-5.3` 或 `lighthouse/TokenHub/glm-5.3` | `name=lighthouse`（默认，与 0.1.x 一致） |
+| `lighthouse/cvm/kimi-k3` | `name=cvm` |
+| `lighthouse/ssl/deepseek-v4-pro` | `name=ssl` |
+| `lighthouse/orcaterm/hy3` | `name=orcaterm` |
+
+⚠ magpie 网关按 `provider/model` 切分模型 id，所以 agent 前缀必须**写在 provider 段之后**：
+`cvm/kimi-k3` 会被网关当成 provider `cvm`（不存在）拒绝，`lighthouse/cvm/kimi-k3` 才会把
+`cvm/kimi-k3` 原样交给本插件。直连插件（不经网关，`loaderHook` 的 `fetch` 直调）才认裸前缀。
+
+全局覆盖：设环境变量 `LIGHTHOUSE_AGENT=cvm` 后所有请求都走 `name=cvm`（模型前缀仍可覆盖到别的 agent）。
+
+其他说明：
+
+- 4 个 agent 的模型目录**抽样一致**（各测 5 个代表模型全通；`cvm` 的 `deepseek-v4-flash`
+  曾一次 `fetch failed`，属连接层抖动，其余全通过）
+- 会话 id 尾缀随 agent 变（`cid-<uuid>-cvm` 等），服务端按它归配额/风控
+- 「服务繁忙」是「查不到 agent」的通用回答（瞎编的名字也这么答 —— 对照实验验证过），
+  所以只收录**拿到过真实正文**的 4 个，不做推测性扩充
+
 ## 7. 硬限制与节流
 
 数字全部在 4.2 的表里（从源码渲染），这里只讲每条限制**怎么被处理**：
@@ -247,6 +277,7 @@ magpie provider test lighthouse          # 出字验证
 | `LIGHTHOUSE_REFRESH_LEAD_MS` | 续期提前量：离过期还有多久就让宿主去换 JWT |
 | `LIGHTHOUSE_TRANSPORT` | `https`（默认）= `node:https` 直连；`fetch` = 退回全局 fetch + 临时剥代理变量 |
 | `LIGHTHOUSE_DIRECT_FETCH` | 只对 `LIGHTHOUSE_TRANSPORT=fetch` 生效：设 `0` 关掉「剥代理」 |
+| `LIGHTHOUSE_AGENT` | 全局 agent 覆盖：`lighthouse` / `orcaterm` / `cvm` / `ssl`（见 6.5 节）。模型前缀 `cvm/模型` 比它更优先 |
 | `LIGHTHOUSE_CONTEXT_TOKENS` | 统一覆盖所有模型的**声明**上下文（token）。不设则用每模型实测值（deepseek 128k / GLM 200k / Kimi·混元 256k） |
 | `LIGHTHOUSE_LOGIN_MODE` | `capture` 强制本地扫码页；`console` 走控制台会话链路（`uin`+`skey`，有效期数天） |
 | `LIGHTHOUSE_STATE_DIR` | 传输偏好与 DNS 缓存的落盘目录（默认 `~/.magpie-lighthouse`）。宿主每请求冷启动插件，内存状态存不住 |
@@ -294,7 +325,7 @@ fork 来源的前缀，两个都认，不会叠成一串）。
 
 说实话的部分，这些不是待办，是设计上的取舍与本 fork 的**未验证面**：
 
-1. **`kimi-k3` 已在 0.1.1 复测确认可用（3/3 真实正文）**。0.1.1 阶段那两次 `fetch failed`
+1. **`kimi-k3` 已在 0.2.0 复测确认可用（3/3 真实正文）**。0.2.0 阶段那两次 `fetch failed`
    是连接层抖动，不是产品线不支持 —— 见第 2 节。
 2. **额度与 OAuth 换票仍指向 orcaterm 产品域名**（4.2 表最后两行）。lighthouse 是否有自己的域名
    未实测，所以不猜。表现：额度可能显示「不可用」，扫码头换出来的 JWT 打到 `name=lighthouse`
@@ -308,7 +339,7 @@ fork 来源的前缀，两个都认，不会叠成一串）。
    （只桥 `Bash` → `execute_command`、`WebFetch` → `fetch`），由 `LIGHTHOUSE_TOOLS_BRIDGE` 控制。
    ⚠ lighthouse 产品线下这几个原生工具指向哪台主机**未实测**。
 6. **图片仅部分模型支持**：白名单沿用 fork 来源的实测结论（`DeepSeek-V4.1-Flash` 与 `Kimi-K3`
-   能正确读出图里的文字），**未在 lighthouse 下逐模型复测**（`kimi-k3` 的文字能力已在 0.1.1 复测，识图未复测）。
+   能正确读出图里的文字），**未在 lighthouse 下逐模型复测**（`kimi-k3` 的文字能力已在 0.2.0 复测，识图未复测）。
    其余模型 `attachment: false` —— 尤其 **GLM-5.3 收到非空 `files` 直接 400**
    （`rejected by an internal MaaS component`），**Hy3 收下但没视觉**（同一张图两次答不同结果）。
    对不支持的模型，插件会主动把图丢掉，不让请求撞 400。
