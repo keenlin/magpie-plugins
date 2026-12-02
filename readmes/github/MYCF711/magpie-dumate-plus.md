@@ -73,6 +73,15 @@
 - 风控遥测与 device_id 的服务端关联校验（缺失遥测是否降权）静态无法判定；
   风控心跳模块按官方抓包节奏实现，不保证绕过任何风控。
 - 推理档位映射仅 `deepseek-v41-flash`（magpie 系口径）；其它模型即使回 `reasoning_content` 也不改请求。
+- **推理模型的 `max_tokens` 给小了会得到「空正文」**：推理模型（如 `deepseek-v41-flash`、`model-text`）
+  会先输出 `reasoning_content`，那部分**计入 `max_tokens`**。实测 `max_tokens=60` → 推理 176 字、
+  正文 `""`、`finish=length`；`max_tokens=400` 才正常（正文 `1
+2
+3
+4
+5`）。
+  本插件**保留调用方给的更小值**（不静默抬高，因为那会违背调用方意图、可能让账单变大），
+  所以客户端请给推理模型留够预算（建议 ≥ 512）。这不是插件能修的 —— 是上游把推理算进输出预算。
 - OpenCode 2.x 需要 opencode2 桥（`@ai-sdk/openai-compatible` 的 `/v1` 前缀差异），见上游报告 h.1。
 - 积分倍率/分池语义以服务端 `quota_overview` 为准，不硬编码积分数。
 - **`gpt-6-1-sol` / `gpt-6-2-astra`：提示词要求「先说再做」时，可能只说不做**（见下节）。
