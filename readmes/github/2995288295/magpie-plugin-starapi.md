@@ -93,33 +93,105 @@ magpie plugin login starapi
 
 粘一把 `sk-…` 就行，最快。额度读不到、签到不能用——插件会说明原因，不会显示成 0。
 
-### 2. 浏览器登录（额度 · 每日签到 · 自动建 key）
+### 2. 浏览器登录（探测分组 · 额度 · 每日签到 · 自动建 key）
 
-插件起一个**一次性 Chrome**（独立临时 profile，不碰你日常浏览器的数据），打开控制台，你正常登录，插件通过 CDP 把 Cookie 和 `localStorage.uid` 取回来。关掉窗口后临时 profile 整个删除。
-
-这条路上有两个都是**可选**的输入，两个都留空就是全自动：
+登录时 magpie 先弹两个输入框，**都可以留空**：
 
 | 提示 | 留空时 |
 | --- | --- |
-| 令牌分组 | 跟账号里最近用过的那把 key 同分组（它至少证明过自己能用） |
-| 已有 API key | 自动新建一把 `magpie` 无限额度 key，验通即用 |
+| 要开通哪些分组 | 自动选最便宜的可用分组（倍率最低的那个） |
+| 已有 API key | 填了就跳过探测和建 key，直接用这把 |
 
-自动建 key 的完整链路：建 → `POST /api/token/{id}/key` 取明文 → 打一次真实请求验证 → 通了保留，失败则 `DELETE` 掉并告诉你具体原因（换分组 / 粘现有 key）。
+然后插件起一个**一次性 Chrome**（独立临时 profile，不碰你日常浏览器的数据），打开控制台，你正常登录，插件通过 CDP 把 Cookie 和 `localStorage.uid` 取回来。关掉窗口后临时 profile 整个删除。
+
+登录成功后走**两段式**：
+
+**第一段 · 探测（不花钱、不留 key）**
+
+给你账号下的每个分组各建一把临时 key `magpie probe <分组>`，拿它问一次 `/v1/models`，问完立刻删掉。探测完整份分组表，回一份「哪个分组有几个模型」的清单。
+
+**第二段 · 开通（只为选中的建 key）**
+
+按你填的分组名（或自动挑的最便宜那组）建真正要用的 key `magpie <分组>`，验通即留。没模型的组一律删 key 不保留。
+
+## 探测会不会花钱？
+
+不会。这几项的配额变化实测精确为 0：
+
+| 操作 | 花费 |
+| --- | --- |
+| `GET /v1/models` | **0** |
+| `POST /api/token/` 建 key | **0** |
+| `DELETE /api/token/{id}` 删 key | **0** |
+| 一次 200 token 的真实对话 | 0.0009 ~ 0.0059 元（视模型） |
+
+所以探测全程只花时间（23 个分组约 25 秒），不产生费用；探测完账号里 key 数量不变。
+
+真实对话是唯一花钱的动作，插件只在你要聊天时才发。**如果你在 magpie 里点「测试」验证供应商，那会真发一次对话**，这个钱是站点收的，不是插件探测收的。
 
 ## 钩子做了什么
 
 | 钩子 | 行为 |
 | --- | --- |
 | `config` | 注册 `starapi` 供应商，`npm: @ai-sdk/openai-compatible`，先放 10 个常见模型占位 |
-| `auth.methods` | 上面两种；浏览器登录成功后统一校验 `/api/user/self` |
+| `auth.methods` | 上面两种；浏览器登录成功后统一校验 `/api/user/self`，再走探测 → 开通两段 |
 | `auth.loader` | 只回 `baseURL` / `apiKey`，请求原样透传；上游 401 才抛 `signIn: "expired"` |
 | `auth.usage` | 钱包余额（`quota ÷ quota_per_unit`）、赠金余额（带到期时间）、累计消费 + 请求数 |
 | `auth.checkin` | `GET /api/user/checkin` 看状态 → 未签到且已解锁才 `POST` |
-| `provider.models` | 先问 `/api/user/models`，空则退回 `/api/pricing`（只取支持 `openai` / `openai-response` 端点的） |
+| `provider.models` | 有分组 key 时按分组列模型；否则先问 `/api/user/models`，空则退回 `/api/pricing` |
 
 金额一律按 `/api/status` 的 `quota_per_unit` 与 `usd_exchange_rate` 换算；`quota_display_type` 是 CNY 且自定义符号还是占位符 `¤` 时用 `¥`。
 
 签到的 `cents` 是分，除以 100 才是元。里程碑字段是 `days`（不是 `required`）：7 / 14 / 30 天分别 ¥1 / ¥3 / ¥5，已领过的（`awarded_at` 非 0）不重复算。
+
+## 按分组选模型
+
+模型列表长这样：
+
+```
+enterprise_2 ×0.18 · gpt-6-astra
+enterprise_2 ×0.18 · gpt-5.6-sol
+enterprise_3 ×0.3  · gpt-6-astra
+enterprise_5 ×0.55 · deepseek-flash
+```
+
+分组名在最前面，同一分组的模型自然聚在一起；倍率跟着分组名，一眼能看出便宜贵。
+
+**选哪一条，就走哪一条所属分组的 key。** 这不是标注，是真正的路由。
+
+### 为什么要建 key
+
+分组绑在 key 上，建 key 时就定死了，请求改不了——实测给 `/v1/chat/completions` 加 `x-group: 99999`，报错里的分组名仍是 key 自己的分组。
+
+所以要「选分组」就必须「有一把属于那个分组的 key」。插件在浏览器登录时把这一步做了：给账号每个分组各建一把 `magpie <分组名>` 的 key，问出该分组当前有哪些模型，能跑出模型的留下，跑不出的当场删掉。
+
+模型条目的 id 带后缀 `#g:<分组>`，`loader` 把后缀剥掉再换成该分组的 key。实测同一条默认 key、带上不同后缀，会打到不同分组：
+
+```
+gpt-6-astra#g:enterprise_3  → 200，实际模型 gpt-6-astra
+deepseek-flash#g:enterprise_5 → 200，实际模型 deepseek-flash
+```
+
+### 开通哪些由站点决定，不由插件决定
+
+实测账号有 23 个分组，但只有 6 个真跑得出模型：
+
+| 分组 | 倍率 | 模型数 |
+| --- | --- | --- |
+| enterprise_1 | ×1 | 13 |
+| enterprise_2 | ×0.18 | 13 |
+| enterprise_3 | ×0.3 | 5 |
+| enterprise_4 | ×0.5 | 8 |
+| enterprise_5 | ×0.55 | 4 |
+| enterprise_6 | ×0.28 | 3 |
+
+其余 17 个分组当时渠道全挂（`/v1/models` 返回空），插件会把刚建的 key 删掉，不在账号里留垃圾。
+
+站点还会在密集请求后短暂返回空响应，所以插件在分组之间留了间隔，并对空响应做有限重试。一次开通全部 23 个分组可能仍会被限流，重跑一次即可（已开的会复用，不会重复建）。
+
+### 没有按分组开通时
+
+不填 `all` 登录，就退回老行为：一把 key，模型列表来自全站目录（161 个），只有一条能用。
 
 ## 选项
 
