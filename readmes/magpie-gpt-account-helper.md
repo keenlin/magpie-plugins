@@ -2,7 +2,7 @@
 
 # GPT Account Helper for Magpie
 
-[![Version](https://img.shields.io/badge/version-0.1.0--alpha.1-2563eb?style=flat-square)](https://github.com/flashclub/magpie-gpt-account-helper/releases)
+[![Version](https://img.shields.io/badge/version-0.1.1-2563eb?style=flat-square)](https://github.com/flashclub/magpie-gpt-account-helper/releases)
 [![Magpie Plugin](https://img.shields.io/badge/Magpie-Native%20Page%20Plugin-16a34a?style=flat-square)](https://github.com/yetone/magpie)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-0ea5e9?style=flat-square)](./package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)](./LICENSE)
@@ -51,7 +51,7 @@ Managing multiple ChatGPT/Codex accounts across coding agents usually means manu
 ### Option 1: Install from Magpie Plugin Store (Recommended)
 
 1. Open **Magpie** → **Plugins → Discover**.
-2. Search for **`magpie-gpt-account-helper`** or **`GPT 账号导入助手`**.
+2. Search for **`magpie-gpt-account-helper`** or **`GPT Account Helper`**.
 3. Click **Install** and enable the plugin — **GPT Accounts** will appear in your sidebar under **Plugins**, plus a quick action in every **Providers** row menu.
 
 ### Option 2: Install via Magpie CLI
