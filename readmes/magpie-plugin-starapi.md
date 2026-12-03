@@ -2,9 +2,18 @@
 
 [magpie](https://usemagpie.ai) 的供应商插件，接 **Star API（飓星API）· `token.stellaisle.com`**。一个插件管三件事：
 
-- **对话** — 走 `/v1` 的 OpenAI 兼容接口，模型清单自动同步
-- **额度** — 钱包余额、赠金余额（带到期日）、累计消费与请求次数
+- **对话** — 走 `/v1` 的 OpenAI 兼容接口，模型清单自动同步，按分组路由
+- **额度** — 钱包余额、赠金余额（带到期日）、累计消费与请求次数、每日签到状态
 - **签到** — 面板的每日签到，钱直接进钱包余额
+
+```sh
+magpie plugin add magpie-plugin-starapi
+magpie plugin login starapi
+```
+
+也可以在浏览器里点：`magpie://plugin?name=magpie-plugin-starapi`
+
+> 只针对 `token.stellaisle.com` 这一个站。其它 new-api 中转站可以照这个插件的思路改，但分组名、签到接口、权限都要重新核对。
 
 ## 为什么这个站值得单独写插件
 
@@ -80,10 +89,12 @@ POST /api/token/batch/keys        # 批量版，body {ids:[...]}
 ## 装
 
 ```sh
-magpie plugin add ./                        # 本地目录（开发时）
-magpie plugin add magpie-plugin-starapi     # 发布到 npm 后
+magpie plugin add magpie-plugin-starapi   # 从 npm
+magpie plugin add ./                      # 本地目录（改代码时）
 magpie plugin login starapi
 ```
+
+装完在 magpie 的「供应商」里就能看到 **Star API 飓星**。
 
 ## 两种登录方式
 
@@ -128,6 +139,18 @@ magpie plugin login starapi
 所以探测全程只花时间（23 个分组约 25 秒），不产生费用；探测完账号里 key 数量不变。
 
 真实对话是唯一花钱的动作，插件只在你要聊天时才发。**如果你在 magpie 里点「测试」验证供应商，那会真发一次对话**，这个钱是站点收的，不是插件探测收的。
+
+## key 失效会自己重建
+
+你在面板里删掉 `magpie <分组>` 的 key、或者站点把它置为停用，插件不会立刻把你踢回登录页：
+
+1. 请求返回 401；
+2. 插件用留着的 Cookie 认出这是哪个分组的 key，重建一把并验通；
+3. 拿新 key 重试原请求，日志里留一行「key 已失效，已自动为 X 重建一把并继续」。
+
+只有 Cookie 也过期了，才会抛 `signIn: "expired"` 让你重新登录。
+
+重建出来的 key 在进程内缓存 30 分钟，同一分组的后续请求直接命中，不会每次 401 都重建一遍。
 
 ## 钩子做了什么
 
