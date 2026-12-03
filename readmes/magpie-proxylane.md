@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/3dix9-KkTjs"><img src="https://img.shields.io/badge/演示-30%20秒视频-ff0000" alt="演示" /></a>
+  <a href="https://youtu.be/h-KoL2aid_c"><img src="https://img.shields.io/badge/演示-30%20秒视频-ff0000" alt="演示" /></a>
   <a href="https://proxylane.dev/go/magpie"><img src="https://img.shields.io/badge/官网-proxylane.dev-111418" alt="官网" /></a>
   <a href="https://www.npmjs.com/package/magpie-proxylane"><img src="https://img.shields.io/npm/v/magpie-proxylane?color=00b3a1" alt="npm" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8a94a3" alt="license" /></a>
@@ -20,7 +20,7 @@
 从本机直连、或多个账号共用一个 IP 的 Claude、Codex、ChatGPT 账号最容易被风控。这个插件告诉你每个账号实际从哪个 IP 出去，并给每个账号分配独立的干净静态 IP。
 
 <p align="center">
-  <a href="https://youtu.be/3dix9-KkTjs"><img src="docs/demo-poster.png" alt="插件页面：账号、出口 IP 和为每个账号分配的静态 IP。点击观看 30 秒演示" width="100%" /></a>
+  <a href="https://youtu.be/h-KoL2aid_c"><img src="docs/demo-poster.png" alt="插件页面：账号、出口 IP 和为每个账号分配的静态 IP。点击观看 30 秒演示" width="100%" /></a>
 </p>
 
 ## 安装
