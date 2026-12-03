@@ -10,9 +10,16 @@ Magpie 官方已经提供 `magpie accounts checkin`，但它藏在命令行里�
 
 > Magpie 自带的 Usage 页也有 **Check in all**。这个插件不替代它，而是提供一个独立的、按账号归类的签到页。建议只从其中一个入口签到；两个按钮同时点会产生不必要的并发请求。
 
+### 从哪里打开
+
+- **供应商行右键菜单**：在「供应商」页右键任意供应商，选 **一键签到全部账号**。菜单项排在 Magpie 自己的菜单项之后，点它会打开本插件并自动开始签到。
+- **侧边栏 → 插件 → 一键签到**：打开页面后点 **一键签到**。
+
+> 关于「供应商页顶部红框里的按钮」：Magpie `0.1.5460` 的官方插件接口只允许把菜单项放进**供应商行菜单**（`provider`）和 **Agent 行菜单**（`agent`），面板只允许放进 `agents`、`usage`、`settings`、`provider` 四个槽位；`providers` 页本身既不能被替换，也没有顶部工具栏槽位。插件的页面运行在 `sandbox="allow-scripts"` 的独立 iframe 里，不能操作父页面 DOM。因此任何插件都无法在供应商页顶部注入原生按钮；本插件使用官方支持的右键菜单入口，并在清单里预留了 `checkin-all-toolbar`（`menu: "provider-toolbar"`，这是向上游建议的槽位名，当前 Magpie 会忽略它）。详见 `docs/verification.md`。
+
 ## 功能
 
-- **一次点击，检查全部账号**：依次运行 Magpie 官方的 `magpie accounts checkin --json`。
+- **一次点击，检查全部账号**：运行一次 Magpie 官方的 `magpie accounts checkin --json`。
 - **覆盖内置与插件供应商**：WorkBuddy、Trae CN、MiniMax Code、Qoder，以及任何通过 `auth.checkin` 声明了签到的供应商插件（例如 CodeArts、ZCode、书生·端砚、豆包工作）。
 - **结果说人话**：区分“本次新领”和“今日已到账”，并按供应商列出今日到账数值；新签到、今日已签、需要验证码/官方客户端、暂时不可参与都分开展示。
 - **不重复领取**：同一个账号当天已经领过的，会标成“今日已签到”，不会重复请求领取。
@@ -39,7 +46,7 @@ magpie plugin add .\magpie-one-click-checkin
 
 ### 要求
 
-- Magpie `>= 0.1.5452`（已在 `0.1.5452` 验证页面服务和 `MAGPIE_EXE`；更旧版本没有验证）。
+- Magpie `>= 0.1.5452`（已在 `0.1.5460` 验证页面服务、右键 action 和 `MAGPIE_EXE`；更旧版本没有验证）。
 - 至少一个已登录、且供应商提供签到入口的账号。
 - 插件运行在 Magpie 的插件宿主里；不需要额外安装 Node 或 Bun。
 
@@ -55,7 +62,7 @@ magpie plugin add .\magpie-one-click-checkin
    - **今日已签到**：今天已经领过，不会再领一次。
    - **暂时不可参与**：当前没有活动，或账号不符合条件。
 
-按钮运行期间会锁定；完成后有 15 秒冷却，避免误触导致连续请求供应商。冷却结束后可以“再检查一次”，用于重试之前失败的账号。
+按钮运行期间会锁定。运行中再点一次不会复用上一轮结果：插件会把这次点击排队，等当前运行结束后**按当时的供应商和账号重新运行一次**。没有缓存、没有冷却，供应商或账号增删后下一次点击看到的永远是新结果。
 
 ## 状态说明
 
@@ -95,6 +102,18 @@ Magpie CLI
 
 CLI 的退出码可能因为部分账号失败而非零，但 stdout 仍然是有效 JSON。插件会保留并展示这些部分结果，而不是把整次签到判为失败。
 
+### 什么时候才算成功
+
+只有同时满足下面所有条件，页面才会显示“本次检查完成”：
+
+- 命令退出码为 `0`，没有超时、没有信号中断；
+- stdout 只有一个完整、可解析的顶层数组，后面没有多余输出，也没有被截断；
+- 每条结果都是对象，账号结果不是未知状态；
+- 没有失败、验证码、官方客户端限制、重复账号或畸形条目；
+- **至少返回一个账号**（空数组永远不算成功，会提示先去登录或打开签到开关）。
+
+这五条由 CLI 解析层和服务端各核对一次；即使以后 runner 错误地返回 `ok: true`，服务端也会根据 `summary.needsAttention` 和账号数重新判定。
+
 ## 常见问题
 
 **为什么结果里没有某个供应商？**
@@ -127,11 +146,12 @@ npm run check
 测试覆盖：
 
 - CLI 输出中混入日志、ANSI、BOM、字符串里的括号；
-- 空数组、非法 JSON、非对象条目；
+- 空数组、非法 JSON、非对象条目、截断输出、多个数组、尾随日志；
 - 成功、部分失败、非零退出码、超时、缺少 `MAGPIE_EXE`；
-- HTTP 令牌、Host/Origin 校验、并发点击合并、冷却、状态读取；
+- **空结果不算成功**；服务端会重新核对 `ok`，不盲信 runner 的标志；
+- HTTP 令牌、Host/Origin 校验、运行中点击排队并重新运行、跨日状态失效；
 - 页面模板、CSP、令牌注入、主题变量转义；
-- 清单字段与运行时文件完整性。
+- 清单字段、右键 action、bridge 只转发两个固定 action、启动页 action 竞态与运行时文件完整性。
 
 本地端到端验证使用真实的 Magpie CLI；测试记录见仓库的 `docs/verification.md`。
 
@@ -147,17 +167,21 @@ Magpie 没有公开的插件收入/分成计划；本插件按 MIT 许可证免�
 
 ## 验证范围
 
-已在 Windows 11、Magpie `0.1.5452` 上完成：
+已在 Windows 11、Magpie `0.1.5460` 上完成：
 
-- 46 项自动化测试（CLI 解析、进程超时、HTTP 鉴权与 CORS、服务接管、并发、冷却、模板与清单）；
+- 58 项自动化测试（CLI 解析、进程超时、HTTP 鉴权与 CORS、服务接管、排队重跑、空结果、模板与清单）；
 - 通过本地 Magpie 宿主安装，并使用真实的 `magpie accounts checkin --json` 端到端签到；
-- 1440×900 浅色/深色与 390×844 移动视口的 Playwright 检查，无脚本异常、请求失败或横向溢出。
+- 在真实 `magpie web` 界面里右键供应商行 → **一键签到全部账号**，自动打开插件页并完成签到；
+- 1366×768、1440×900 浅色/深色与 390×844 移动视口的 Playwright 检查，无脚本异常、请求失败或横向溢出；
+- 供应商/账号增删、连续点击、右键 action、失败结果与空结果的界面检查。
 
 完整记录和已知限制见 `docs/verification.md`。验证不等于覆盖所有供应商的所有服务端状态。
 
 ## English
 
-One-click check-in for Magpie. It runs Magpie's own `accounts checkin --json` command once, then shows every account's result: newly claimed credits, already checked in, captcha, vendor-app-only, inactive, or failed. It never bypasses a captcha, never stores credentials, and only listens on loopback with a per-launch token.
+One-click check-in for Magpie. It runs Magpie's own `accounts checkin --json` command once, then shows every account's result: newly claimed credits, already checked in, captcha, vendor-app-only, inactive, or failed. It never bypasses a captcha, never stores credentials, and only listens on loopback with a per-launch token. Open it from the sidebar, or right-click any provider row and pick **Check in all accounts**.
+
+Magpie's plugin API has no providers-page toolbar slot: actions may only join the `provider` and `agent` row menus, and panels may only fill the `agents`, `usage`, `settings` and `provider` slots. A plugin page is sandboxed and cannot touch the parent DOM. This plugin therefore uses the supported provider-row action; `checkin-all-toolbar` is declared with the proposed `provider-toolbar` menu for the day upstream adds one (current Magpie ignores it).
 
 ```powershell
 magpie plugin add github:TheFold060629/magpie-one-click-checkin

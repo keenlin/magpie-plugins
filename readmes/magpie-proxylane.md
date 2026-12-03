@@ -17,7 +17,7 @@
 
 **每个 AI 账号一个静态 IP，不用离开 [magpie](https://usemagpie.ai)。**
 
-从本机直连、或多个账号共用一个 IP 的 Claude、Codex、ChatGPT 账号最容易被风控。这个插件告诉你每个账号实际从哪个 IP 出去，给每个账号分配独立的干净静态 IP，IP 不够时直接在页面里购买。
+从本机直连、或多个账号共用一个 IP 的 Claude、Codex、ChatGPT 账号最容易被风控。这个插件告诉你每个账号实际从哪个 IP 出去，并给每个账号分配独立的干净静态 IP。
 
 <p align="center">
   <a href="https://youtu.be/3dix9-KkTjs"><img src="docs/demo-poster.png" alt="插件页面：账号、出口 IP 和为每个账号分配的静态 IP。点击观看 30 秒演示" width="100%" /></a>
@@ -39,7 +39,7 @@ magpie plugin add magpie-proxylane
 | 🔗 **连接** | 在浏览器里登录一次 ProxyLane，不需要 API Key。 |
 | 🎯 **分配** | 一键给每个需要的账号挑一个空闲静态 IP，复制后粘贴到 magpie 里该账号的代理。 |
 | 🏷️ **标签** | 列出你的静态 IP、标签和使用者。分配给账号的 IP 会以账号命名，你自己起的标签保持不变。 |
-| 🛒 **购买** | IP 不够？在页面里报价、确认，用 ProxyLane 余额支付。 |
+| ↗️ **更多 IP** | IP 不够？页面会在浏览器打开 proxylane.dev，新 IP 就绪后自动出现在页面上。magpie 内不做任何购买或支付。首单使用优惠码 `MAGPIE20` 立减 20%。 |
 
 已有其他来源的代理？在 **有其他来源的代理？** 里粘贴列表，插件会逐个检查，并按一账号一 IP 自动匹配。
 
@@ -47,7 +47,7 @@ magpie plugin add magpie-proxylane
 
 - 账号邮箱、密钥和对话内容不会离开你的电脑。
 - 出口 IP 通过每个代理访问 `proxylane.dev/tools/api/my-ip` 获得。
-- 登录后，插件通过 ProxyLane 的 MCP 工具读取你的静态 IP、标签和订单。登录令牌保存在 magpie 的配置目录里，只有你本人可读。
+- 登录后，插件通过 ProxyLane 的 MCP 工具读取你的静态 IP 并设置标签。登录令牌保存在 magpie 的配置目录里，只有你本人可读。
 - 页面服务运行在 `127.0.0.1:3519`（选项 `port`），只接受本机访问。
 
 ## 干净的静态 IP
