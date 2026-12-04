@@ -30,7 +30,7 @@ A zero-dependency, read-only Magpie page plugin (**AGY Quota**) that displays mu
 | :--- | :--- | :--- | :--- |
 | `~/.cockpit_tools/cache/quota_api_v1_desktop/authorized/*.json` | **必选**，纯 JSON 只读 | 提取 `email`、`updatedAt`、`quota_summary.groups`（4 窗口）与 `models` 明细 | 单文件损坏时在对应卡片标红提示，不影响其他账号；无 `3p-*` 桶显示 `—` |
 | `~/.cockpit_tools/antigravity_accounts.sqlite` | 可选，只读 SQLite | 读取 `summaries` 表的账号顺序（`position`）、`account_id` 与昵称 | 缺失或被锁时按邮箱字母排序 |
-| `~/.cockpit_tools/platform-quota-history-v1.sqlite` | 可选，只读 SQLite | 读取 `quota_observations` 表近 7 天 `remaining` 时序 | 不可用时静默隐藏趋势折线 |
+| `~/.cockpit_tools/platform-quota-history-v1.sqlite` | 可选，只读 SQLite | 读取 `quota_observations` 表的**最新实时观测快照**（与 JSON 缓存按时间戳择新合并，解决 Cockpit 仅刷新配额摘要时不更新 `authorized/*.json` 的滞后问题）及近 7 天 `remaining` 时序 | 不可用时回退 JSON 缓存并静默隐藏趋势折线 |
 | `~/.config/magpie/agy-switches.jsonl` | 可选，读末行 JSON | 读取末行 `to` 字段标记当前活跃 `agy` 账号 | 文件缺失时不显示「当前」徽标 |
 
 ---
