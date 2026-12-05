@@ -12,7 +12,7 @@
     <a href="PUBLISHING.md">Publishing</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.2.14-3b5fe0?style=flat-square" alt="Version 0.2.14">
+    <img src="https://img.shields.io/badge/version-0.2.15-3b5fe0?style=flat-square" alt="Version 0.2.15">
     <img src="https://img.shields.io/badge/Go-1.26%2B%20·%20Zero%20CGO-00ADD8?style=flat-square" alt="Go Zero CGO">
     <img src="https://img.shields.io/badge/Magpie-%3E%3D0.1.1340-6366f1?style=flat-square" alt="Magpie >=0.1.1340">
     <img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License">
@@ -119,12 +119,24 @@ magpie-council session --list
 magpie-council session <session_id> --transcript --round 2
 magpie-council session <session_id> --report
 
+# Print the operator claim ledger for a session (hold → revise → approve)
+magpie-council claims <session_id>
+
+# Record a human decision on claims; it is persisted beside the judge's call
+magpie-council claims <session_id> --decide C2=approve --decide C3=hold --note "verified in staging"
+magpie-council claims <session_id> --decide C2=          # clear an operator override
+
+magpie-council claims <session_id> --json
+
 # Manage persistent defaults (~/.config/magpie-council/config.json)
 magpie-council config show
 magpie-council config set mode=deep language=zh
 
 # Launch the standalone spectator dashboard (default 127.0.0.1:3497)
 magpie-council ui --addr 127.0.0.1:3497
+
+# Raise per-call budgets for slow reasoning models (seconds; 0 = config/default)
+magpie-council run -m deep --deep-timeout 300 --fast-timeout 120 "Audit the scheduler"
 ```
 
 ## MCP Tools & Presets
@@ -147,6 +159,28 @@ magpie-council ui --addr 127.0.0.1:3497
 | `code_review` | BugHunter · Maintainability · Performance |
 | `security` | Attacker · Defender · Compliance |
 | `product` | UserAdvocate · Skeptic · Delivery |
+
+Budgets are defaults, not hard limits: persist `fast_timeout_seconds` / `deep_timeout_seconds`
+in `config.json` (5–900s) or pass `--fast-timeout` / `--deep-timeout` to `run`, `ui`, and `mcp`.
+Timeouts and rate limits are reported with an actionable hint, and secrets echoed by providers
+are redacted before they reach the session log.
+
+## Reliability & Fairness
+
+- **Per-seat retry**: after a completed debate, retry exactly one absent or failed seat
+  (`POST /api/sessions/{id}/retry`) instead of re-running the whole council.
+- **Cancellation**: stop a running debate from the dashboard or `POST /api/sessions/{id}/cancel`;
+  the session is persisted as failed with a cancellation reason.
+- **Degraded results are labeled**: verdicts record absent seats, judge fallback, local fallback,
+  and whether the judge was itself a seat (`self_judged`), plus judge-only cost.
+- **Decision evidence ledger**: the judge marks each claim adopt / revise / needs-decision and
+  supplies proposed wording plus verbatim quotes. The dashboard flags whether each quote can be
+  matched in the named seat's statement and jumps back to it; needs-decision items carry the
+  operator question. Hold items sort first; filter by decision or unmatched quotes, and quotes lay out in two columns on wide screens. An anchor rail and ↳ badges on source statements link each claim back to the turn that supports it. A human can then adopt / revise / hold each claim in the dashboard or with `claims --decide`; the override is persisted beside the judge's recommendation, with an optional note, and the ledger re-sorts and re-counts by the effective decision. The same ledger is rendered into `transcript.md` and the offline `report.html`, carrying operator notes and any judge/operator difference.
+- **Session timeline**: rounds run vertically, each with seat nodes showing status, duration, retries, and their supporting claim IDs, followed by the judge node. `magpie-council claims [id] [--json]` prints the same ledger for operator handoff.
+- **Bias controls**: each viewer sees statements in a distinct deterministic order; an independent
+  judge is preferred over seat models; the judge prompt asks for evidence quality, not verbosity.
+- **Cache-aware cost**: prompt-cache discounts are applied when the provider reports cache reads.
 
 ## Native Magpie Page Plugin
 
