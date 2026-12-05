@@ -29,8 +29,9 @@
 - `resolvedModel` / `resolvedModelLabel`：通过官方零消耗 `agy -p /model --output-format json`（与 `stream-json` `init` 事件）解析出的**实际生效模型**
 - `resolvedEffort`：实际生效的推理强度（`low` / `medium` / `high` / `xhigh` / `max`）
 - `conversationId`：精确会话 ID
-- `duration`：耗时（秒）
-- `usage`：token 消耗统计
+- `executionSeconds` / `wallDurationMs`（后台任务另含 `queueDurationMs`）：区分模型执行耗时、排队耗时与端到端总耗时
+- `usage`：token 消耗统计（热会话拆分本轮增量 `usage` / `turnUsage` 与累计 `cumulativeUsage`）
+- `label` / `correlationId`：全链路贯穿结果、任务状态、事件与日志摘要的关联追踪标识
 - 同时 `effective.model` 与 `effective.effort` 自动回填实际值，不再出现 `effective.model = null` 盲区。
 
 ### 2. 标准化 6 节上下文交接（`plan` / `review`）
@@ -56,7 +57,7 @@
 - `suggestion`（具体修复建议）
 - `verification`（独立验证方式）
 
-结果同时显式返回 `verificationRequired: true` 与 `secondOpinionNotice`，强调审查结论仅作独立第二意见，调用方必须核验后再修改代码。
+结果唯一完整输出在 `structuredOutput` 中（`response` 仅保留简短摘要，不再重复整份 JSON 或回传完整 `jsonSchema`，需要时可传 `includeSchema: true` / `includeRawResponse: true`），同时附带 `verificationRequired: true`、`secondOpinionNotice` 以及语义清晰的 `localVerification` 反幻觉核验报告（`status: "passed" | "partial" | "failed"`、`checksPerformed`、`countsVerified`、`pathsVerified`、`verificationScope`），确保调用方仅凭顶层状态即可判断验证程度，且必须核验后再修改代码。
 
 ### 4. 并行会话与任务隔离护栏
 
@@ -88,8 +89,10 @@
 - 默认开启 `--sandbox`；`plan` / `review` 强制锁定 `--mode plan --sandbox`
 - 默认禁用 `--dangerously-skip-permissions`；`plan` / `review` 无论配置如何绝对禁止
 - 默认并发上限 `maxConcurrentRuns = 2`、最大活跃会话 `maxSessions = 3`、闲置释放 `sessionIdleTimeoutMs = 600000`
-- 大输出自动截断并落盘 `logDir`（0600 权限）
-- 所有子进程均以参数数组 `spawn(..., { shell: false })` 执行，杜绝命令注入
+- 大 `prompt` / 大 `diff`（> 8KB 或以 `-` 开头）自动走 `stdin` 传输，大 `--json-schema` 自动落临时文件并清理，彻底规避 Windows 32KB 命令行长度上限
+- 热会话拆分本轮增量 `usage`（`turnUsage`）与累计 `cumulativeUsage`，并前置拦截 `/model`、`/usage` 等斜杠命令防止误杀热会话
+- 大输出自动截断并落盘 `logDir`（0600 权限），支持 7 天 / 500 文件惰性日志轮转
+- Windows 强杀兜底调用 `taskkill /T /F` 清理子进程树，所有子进程均以参数数组 `spawn(..., { shell: false })` 执行，杜绝命令注入
 
 ---
 
