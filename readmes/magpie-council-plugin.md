@@ -9,10 +9,11 @@
     <a href="#mcp-tools--presets">MCP Tools</a> ·
     <a href="#native-magpie-page-plugin">Magpie Plugin</a> ·
     <a href="#data-and-security">Security</a> ·
+    <a href="CHANGELOG.md">Changelog</a> ·
     <a href="PUBLISHING.md">Publishing</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/version-0.2.19-3b5fe0?style=flat-square" alt="Version 0.2.19">
+    <img src="https://img.shields.io/badge/version-0.2.20--dev-3b5fe0?style=flat-square" alt="Version 0.2.20-dev">
     <img src="https://img.shields.io/badge/Go-1.26%2B%20·%20Zero%20CGO-00ADD8?style=flat-square" alt="Go Zero CGO">
     <img src="https://img.shields.io/badge/Magpie-%3E%3D0.1.1340-6366f1?style=flat-square" alt="Magpie >=0.1.1340">
     <img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License">
@@ -33,6 +34,8 @@ Every request goes strictly through your local Magpie gateway (`http://127.0.0.1
 - **Best-of-N opening drafts** — pass `--drafts 2` (or the MCP `drafts` field) to generate N blind openings per seat; the same seat picks its strongest draft with a one-line rationale, and every draft is kept for audit. Calls per seat become N+1, so this is opt-in for decisions worth the cost.
 - **Rubric-scored verdicts** — pass `--criteria "security=40,performance=30,maintainability=30"` (or the MCP `criteria` field); the judge must score every criterion 0–10 with a rationale, and the scores ship with the ledger, transcript, report, and ADR.
 - **Ed25519 verdict signatures** — `--sign-key` (or `MAGPIE_COUNCIL_SIGN_KEY`) signs the completed session; `magpie-council verify <id>` re-checks the canonical JSON and reports the key fingerprint. Pin the expected signer out of band with `--expect-fingerprint SHA256:...` (or `--expect-public-key`) so a rewritten `session.json` cannot swap in a different key. Sign after final claim sign-off; any later edit invalidates the signature instead of silently passing.
+- **Audit gate everywhere** — `magpie-council audit` (and the `council_audit` MCP tool) checks the session signature + pin, approval-signature coverage and operator pins, per-claim evidence and `file:line` sources, sign-off, rubric completeness, and quorum. It accepts an exported `session.json`, so CI can gate an artifact; the dashboard exposes the same report in one click.
+- **Offline-verifiable receipt bundle** — `magpie-council bundle <session_id> --out receipt.zip` packages `session.json`, the ADR, the transcript, the audit report, and a SHA-256 manifest. `bundle verify receipt.zip --expect-fingerprint SHA256:...` re-checks every hash and the Ed25519 signature without the original data directory. Add `--sign-key` when building to seal the manifest itself (`--require-manifest-signature` / `--expect-manifest-fingerprint` on verify), so derived files such as `adr.md` cannot be rewritten together with their hashes.
 - **Hard cost budget** — pass `--max-cost 0.25` (or MCP `max_cost_usd`) to cap a run in USD. Every paid call reserves a conservative upper bound before it starts; unpriced models are excluded from selection, and if the next call cannot be reserved the run stops and persists the partial session instead of overspending.
 - **Auditable decision ledger** — every claim carries verbatim evidence, verified against the named seat's statement and tagged with the earliest round that supports it. The judge marks adopt / revise / hold, a human can override any claim, and every decision/note is appended to an approval history with operator, timestamp, and source. The ledger is rendered into `transcript.md`, `report.html`, and the `claims` CLI.
 - **Unleash each model's full capacity** — Session ingestion scales to the **strongest** participating model's `context_window` (up to 160k runes in `deep` mode); only smaller-window seats get per-call 70%/30% head+tail smart slicing instead of dragging down the entire council.
@@ -225,6 +228,12 @@ magpie-council audit <session_id> --require-signed-approvals \
 # Audit an exported artifact without the local data directory
 magpie-council audit --session-file ./session.json \
   --require-signature --require-evidence
+
+# Ship a receipt: session + ADR + transcript + audit + sealed SHA-256 manifest
+magpie-council bundle <session_id> --out receipt.zip --sign-key ~/.config/magpie-council/ed25519.key
+magpie-council bundle verify receipt.zip \
+  --require-manifest-signature --expect-manifest-fingerprint SHA256:... \
+  --expect-fingerprint SHA256:...
 ```
 
 ## MCP Tools & Presets
