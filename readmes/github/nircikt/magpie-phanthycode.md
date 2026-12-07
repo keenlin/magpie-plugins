@@ -65,7 +65,7 @@ provider   phanthycode        模型名 phanthycode/<id>
 命令行：
 
 ```bash
-magpie plugin add github:nircikt/magpie-phanthycode-suite
+magpie plugin add github:nircikt/magpie-phanthycode
 ```
 
 装完在 provider 列表选 `PhanthyCode`，点登录。
@@ -88,7 +88,7 @@ magpie plugin add github:nircikt/magpie-phanthycode-suite
 |---|---|
 | 邀请模式 | 关闭：自动用最新注册账号的邀请链接（没有就回退上一个可用账号，再没有才用预留邀请码）。开启：用 magpie 账号页设为首选（Make first）的账号作为邀请源。仅新注册账号可建立邀请关系。 |
 
-登录时会问一次邀请码，**留空就走上面的自动源**，不需要填。
+浏览器登录**不再弹邀请码输入框**：点一下就直接进授权页。邀请链接由插件在后台自动带上（按上面那套自动源走），不需要你填任何东西。
 
 ## 自检
 
