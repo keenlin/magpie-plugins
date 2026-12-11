@@ -5,18 +5,14 @@ table and **colours each row by its state**: green is at work, red has a window 
 can't spend used up, white is switched off — and it shows a **Zhipu / Z.ai team
 plan's own quota**, which magpie's Usage page shows as the personal plan's.
 
-![The table, with a team's plan, a provider's accounts folded, and switched-off keys](docs/usage-states.png)
-
-![The same table in the dark theme](docs/usage-states-dark.png)
-
 ## Why
 
 A GLM Coding Plan bought by a team is served by a key of the team's project. That key
 answers the personal quota query too — with its member's own plan's token windows —
 and magpie asks the team query (`type=2`) only when the personal one comes back
 empty. So for a team's key the Usage page shows the person's windows, not the team's
-credits: one team key reads as used up for the week while its team has 95% left, and
-another reads as half left while its team has 8%.
+credits: one team key reads as used up for the week while its team has nearly all
+of its credits left, and another reads as half left while its team has almost none.
 
 This page asks the team query itself for every provider that names its team.
 
