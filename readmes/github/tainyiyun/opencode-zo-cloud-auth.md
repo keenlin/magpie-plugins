@@ -49,9 +49,15 @@ Optional: set `ZO_CLOUD_AGENT_ID` to chat with a specific agent. By default the 
 
 ## Limits you should know
 
-- **Your client's own tools are not available to the model.** The Zo agent uses Zo's tools (machines, browser, database, connections you set up in Zo), not the tools of the app calling this provider. Use it for chat, research and work you want Zo to do.
-- Token counts in `usage` are estimates; Zo does not report them on this path.
-- **Very long conversations.** A new Zo session takes at most about 99,000 characters in its first message. If a conversation this plugin has not seen before (for example after a restart) has more history than that, the first attempt is refused with `context_length_exceeded` so your client can compact the conversation; sending the same request again goes through with the oldest turns left out. Turns of a conversation Zo already holds are never resent.
+- **Your client's tools.** The Zo agent runs its own tools on the Zo side (machines, browser, database, connections you set up in Zo). The tools of the app calling this provider are offered to the model as text and read back into `tool_calls` by the plugin, on either path.
+- **Token counts.** `zo.model.generate_text` reports real usage; a Zo agent session only gives estimates.
+- **Very long conversations.** `ZO_CLOUD_MODE` picks the path:
+  - `auto` (default): chat on a Zo agent session, which keeps the history on Zo's side and compacts it there. Only when a new session's history does not fit the 99,000 character first message (for example after switching clients) that one request goes to the model directly (`zo.model.generate_text`), which uses the model's real context window and loses no turns. Before that, old tool outputs and `<system-reminder>` blocks are squeezed to 2,000 characters (head and tail kept, with a note on how to re-run the tool); if the history fits after that, it stays on the Zo session. No turn is dropped and the current message is never cut.
+  - The opening message of a conversation is always kept when a history has to be trimmed (`agent` mode).
+  - On the direct path, a request that is beyond the model's context window is refused with `context_length_exceeded` so your client can compact the conversation.
+  - `agent`: always a Zo agent session. A history that does not fit is refused once with `context_length_exceeded` so your client can compact it.
+  - `direct`: always `zo.model.generate_text`. Stateless: every request carries the whole conversation again, and Zo's own server-side tools are not used.
+- **Sessions survive a restart and a client that edits old messages.** The conversation-to-session table is saved in `~/.cache/zo-cloud-auth/sessions.json` (set `ZO_CLOUD_STATE` to move it, `off` to disable). A conversation is also recognised by its first turn, last turn and length, so a client that clears old tool output does not start a new Zo session.
 - The service account must be allowed to use agents in the workspace.
 - Unofficial. Not made or endorsed by Zo.
 
