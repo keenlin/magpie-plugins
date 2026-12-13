@@ -4,8 +4,6 @@ Magpie 独立 mihomo 代理插件：自带私有内核托管、真实出口 IP �
 
 ## 界面预览
 
-> 截图中的账号邮箱、真实出口 IP 与订阅域名已做脱敏处理。
-
 ### 一号一节点与防撞 IP 分配
 ![代理分配](assets/preview-assign.png)
 
@@ -18,6 +16,10 @@ Magpie 独立 mihomo 代理插件：自带私有内核托管、真实出口 IP �
 ## 安装
 
 ```powershell
+# 从 npm 安装（推荐）
+magpie plugin add magpie-mihomo-proxy
+
+# 或从 GitHub 安装
 magpie plugin add github:tja414312570/magpie-mihomo-proxy
 ```
 
