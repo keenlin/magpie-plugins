@@ -621,21 +621,24 @@ dedicated`），账号没有那笔余额时列出来也是 503，所以名字后
 登录后插件拉网关的**实时清单**（`/v1/models`），只列出这个账号池现在真能用的文本模型；
 图片模型（`gpt-image-*`）过滤掉。
 
-**全部 16 个静态兜底模型**的上下文/输出值已按上游目录 [`models.dev/api.json`](https://models.dev/api.json)（2026-11-20）同步。
-`gpt-5.6-*`、`gpt-6-sol/luna/astra`、`gpt-6.1-*`、`gpt-5.5`、`gpt-5.4` 为 1050000/128000；
+静态模型的上下文和最大输出参考 [`models.dev/api.json`](https://models.dev/api.json)。
+`gpt-5.6-*`、`gpt-6-sol/luna/astra`、`gpt-6.1-*`、`gpt-6.3-astra`、`gpt-5.5`、`gpt-5.4` 为 1050000/128000；
 `gpt-6` 沿用 `gpt-6-astra` 别名规格；`gpt-5.4-mini` 与 `gpt-5.2` 为 400000/128000；
 `gpt-5.3-codex-spark` 为 128000/32000。`codex-auto-review` 无上游目录条目，保留 128000/32768 兜底。
 
 **GPT-6.1 Sol 总上下文为 1050000 tokens，最大输出为 128000。**输出额度包含在总窗口中。
 星驰这把 Key 的模型专属 Codex 清单另报 `context_window: 500000`、`max_context_window: 872000`；
-普通 `/v1/models` 不返回该信息。客户端配置采用所选的模型 API 窗口，不代表星驰每个上游渠道均已实测支持完整 1050000。
+普通 `/v1/models` 不返回该信息。插件公布的是模型目录规格，不代表星驰各渠道均已实测支持完整窗口，也不改变上游的会话轮次限制。
+
+星驰的 Codex 模型目录为 `gpt-6.3-astra` 提供 `priority` Fast 服务档。插件将其声明给 Magpie，Codex 的 Fast 开关选中后会发送 `service_tier: "priority"`；星驰标注该档会增加用量。
 
 工具能力由实测决定（见「按模型的上游通道」），不写死在清单里。
 
 ## 思考等级与「思考过程」显示
 
-模型清单里的等级就是 magpie 发给厂商的 `reasoning.effort`：low / medium / high /
-xhigh / max（magpie 还会自己加一个 ultra，它发出去时按 max 处理）。
+模型清单列出的思考档位通常对应 Responses 请求里的 `reasoning.effort`。
+星驰的 Codex 模型目录为 `gpt-6.3-astra` 列出了 `persistent`（持续思考）；插件按用户要求暴露这一档并原样发送。当前本机分组的实测请求曾返回 `response.failed / invalid_request`，因此目录声明不等于此渠道已验证可用。
+同一 Astra 分组的短请求对照中，`max` 原样发送返回 HTTP 200、`completed`；`ultra` 原样发送返回 HTTP 400。插件保留 `max`，并将 `ultra` 映射到已实测接受的 `max`。这证明接口接受 `max`，不单独证明它与其他档位的实际推理深度差异。
 
 **思考一定会跑，但「思考过程」不一定显示得出来。** 实测（同一个问题、同一个
 模型、`effort=high`、连发 6 次）：
