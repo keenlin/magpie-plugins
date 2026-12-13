@@ -23,21 +23,41 @@
 - 手动刷新 + 每 60 秒自动刷新（页面不可见时跳过）
 - 窄窗口自动收成单列，窄于 720px 四张档位卡两列
 
-## 安装与更新
+## 安装
+
+需要 magpie（带「用量」页的版本），不需要 Node、Bun 或构建。
+
+**从 GitHub 安装**（推荐）：
 
 ```bash
-cd /path/to/magpie-usage-page
+magpie plugin add github:lyinet/magpie-usage-page
+```
+
+也可以用 `git+https://github.com/lyinet/magpie-usage-page.git` 或 `lyinet/magpie-usage-page`。
+仓库的默认分支就是安装的版本；magpie 每 10 分钟查一次远端有没有新提交，有的话在插件那一行提示更新。
+
+**从本地文件夹安装**（改了代码想在本地看效果）：
+
+```bash
+git clone https://github.com/lyinet/magpie-usage-page.git
+cd magpie-usage-page
 magpie plugin add ./
 ```
 
-装好后打开 magpie 窗口，左侧栏「插件」分组下会多出「用量看板」。
+装好后打开 magpie 窗口，左侧栏「插件」分组下会多出「用量看板」。这个插件不在 magpie 的推荐列表里，
+也没有经过 magpie 审核；它只读你本机的用量汇总，不联网、不上传任何数据。
 
 ```bash
-magpie plugin            # 应看到：/path/to/magpie-usage-page  on
+magpie plugin            # 应看到：magpie-usage-page  on
                          #           page  用量看板 (reads usage:day)
 magpie plugin --json     # 机器可读的同一份信息
 magpie plugin rm magpie-usage-page   # 卸载
 ```
+
+## 更新
+
+- **从 GitHub 安装的**：`magpie plugin update` 拉取默认分支的最新提交。
+- **从文件夹安装的**：`git pull` 后让窗口重新载入页面（见下）。
 
 改完 `page/` 下的文件后，需要让窗口重新载入页面脚本。窗口离开插件页 10 分钟后才丢弃页面实例，
 所以切换侧边栏不会立刻生效。可选：
