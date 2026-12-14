@@ -112,6 +112,7 @@ npm test
 
 - 感谢 [Magpie](https://usemagpie.ai) 官方社区插件 `@magpie-community/middleware-system-prompt` 提供的设计灵感与配置兼容基础。
 - 感谢 Magpie 团队及社区贡献者提供的网关与插件生态。
+- 感谢 [LINUX DO](https://linux.do) 社区的交流与支持。
 
 ## 许可证
 
