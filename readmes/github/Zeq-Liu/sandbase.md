@@ -1,54 +1,68 @@
 # SandBase
 
-SandBase (api.sandbase.ai) as a provider in magpie and OpenCode: one key for a live LLM catalog, a USD balance with its daily free-API allowance, and tools that can discover, price and run SandBase capabilities.
+把 SandBase（api.sandbase.ai）接成 magpie / Agent2API 的供应商：一个 key，拿到实时模型目录、账户余额和 14 个工具。
 
-## Sign-in
+English: [README.en.md](./README.en.md)
 
-- **What it signs in to**: a SandBase organization, with an API key created in the SandBase Console under *Developer → API Keys* (`sk-…`).
-- **How**: the plugin row asks for the key and checks it with `GET /v1/account/balance` before anything is saved. Setting `SANDBASE_API_KEY` in the environment that starts magpie also works, and wins over the saved key.
-- **Where it is kept**: in magpie's own credential store, handed back through the host's `getAuth`. The plugin never writes the key to disk, never takes it as a tool argument, and never logs it.
-- `SANDBASE_BASE_URL` overrides `https://api.sandbase.ai` (an https origin, no path).
+## 它到底做什么
 
-## Models
+装上并登录后有三块能力：
 
-`GET /v1/models?type=llm` on every catalog refresh, cached for 5 minutes. SandBase's LLM catalog is live and account-independent, so the list follows the gateway instead of a snapshot: 135 chat models at the time of writing. Image, video, audio and embedding models are not declared as providers on purpose (only chat models are listed), and data APIs are not models at all. A model's authoritative price is `sandbase_inspect` / `sandbase_model_get`, not a static table.
+1. **供应商**。`GET /v1/models?type=llm` 拉到的聊天模型，会以 `sandbase/<模型名>` 出现在 magpie 的模型列表里，agent 直接这么调用即可。目录每 5 分钟更新一次，不是写死的快照。
+2. **账号卡**。两张窗口：USD 余额（带进度条）、每日免费数据 API 次数。
+3. **14 个工具**。目录检索、查价、执行、轮询、chat、向量、生图、历史、技能。
 
-## Usage card
+## 登录
 
-The account card shows two windows:
+- **登录什么**：SandBase 组织的 API key，在 Console 的 *Developer → API Keys* 创建，`sk-` 开头。
+- **怎么登**：插件行会问要 key，插件先用 `GET /v1/account/balance` 验证，通过了才交给宿主保存。也可以设环境变量 `SANDBASE_API_KEY`，环境变量优先。
+- **存在哪**：magpie 自己的凭证库，通过 `getAuth` 取回。插件不写盘、不当工具参数接收、不打印。
+- `SANDBASE_BASE_URL` 可覆盖默认地址（必须是 https 源，不带路径）。
 
-- **余额 / balance** — USD, from `GET /v1/account/balance`, with a bar over *balance + today's spend* (`/v1/account/history`).
-- **免费次数 / free calls** — the daily free-API allowance from MCP `sandbase_account` (`free_api_quota`: `remaining/daily_limit`, resets 00:00 UTC). This allowance covers **data APIs only**; model calls are billed per token against the USD balance.
+## 模型
 
-## Tools
+跟着网关走，不是固定表。当前聊天模型约 135 个；`image` / `video` / `audio` / `embedding` 类型和 `type=api` 的数据 API 都不进 provider 列表（数据 API 本来就不是模型）。
 
-| Tool | What it does | Billed |
+想知道某个模型的准价，用 `sandbase_inspect` 或 `sandbase_model_get` 查实时定价，别信静态表。
+
+## 账号卡上的两个数字
+
+- **余额**：USD，来自 `GET /v1/account/balance`。进度条的分母是「余额 + 今日已花」，今日已花从 `/v1/account/history` 汇总。
+- **免费次数**：每日免费数据 API 调用次数，来自 MCP `sandbase_account` 的 `free_api_quota`（`remaining/daily_limit`，UTC 00:00 重置）。
+
+⚠️ 这两者用途不同：免费次数**只抵数据 API**。模型调用按 token 从 USD 余额里扣，一分免费额度也用不上。
+
+## 工具
+
+| 工具 | 作用 | 计费 |
 | --- | --- | --- |
-| `sandbase_account` | Balance plus today's free-API allowance | no |
-| `sandbase_models` | List models and API capabilities (`GET /v1/models`) | no |
-| `sandbase_model_get` | One model's schema, capability tags and price card | no |
-| `sandbase_discover` | Natural-language catalog search with pricing (MCP gateway) | no |
-| `sandbase_inspect` | Input schema, live pricing, call template | no |
-| `sandbase_run` | Run a model, data API or Agent Service | yes (opt-in) |
-| `sandbase_run_get` | Poll an async run's status and output | no |
-| `sandbase_passthrough` | Call `/v1/api/{vendor}/{path}` directly | yes (opt-in) |
-| `sandbase_chat` | OpenAI-compatible chat completions | yes (opt-in) |
-| `sandbase_embedding` | Embeddings | yes (opt-in) |
-| `sandbase_image` | Text to image | yes (opt-in) |
-| `sandbase_history` | Recent calls with cost, tokens and latency | no |
-| `sandbase_task_cost` | One task's cost and usage | no |
-| `sandbase_skills` | Workspace skills or the public skill catalog | no |
+| `sandbase_account` | 余额 + 今日免费额度 | 否 |
+| `sandbase_models` | 列出模型与 API 能力 | 否 |
+| `sandbase_model_get` | 单个模型的 schema、能力、价格卡 | 否 |
+| `sandbase_discover` | 自然语言检索目录，带价格 | 否 |
+| `sandbase_inspect` | 入参 schema、实时价格、调用模板 | 否 |
+| `sandbase_run` | 执行模型 / 数据 API / Agent Service | **是** |
+| `sandbase_run_get` | 轮询异步任务 | 否 |
+| `sandbase_passthrough` | 直连 `/v1/api/{vendor}/{path}` | **是** |
+| `sandbase_chat` | OpenAI 兼容 chat completions | **是** |
+| `sandbase_embedding` | 文本向量 | **是** |
+| `sandbase_image` | 文生图 | **是** |
+| `sandbase_history` | 最近调用的费用、token、耗时 | 否 |
+| `sandbase_task_cost` | 单个任务的费用与用量 | 否 |
+| `sandbase_skills` | 工作区 Skills 或公开目录 | 否 |
 
-## Options
+## 开关
 
-`{"allowPaid": true}` (or `SANDBASE_ALLOW_PAID=true`) enables the billed tools. Discovery, pricing, balance, history, polling and publishing stay free.
+`allowPaid` 默认 `false`。要花钱的只有上面标 **是** 的五个工具，打开方式：插件选项写 `{"allowPaid": true}`，或设 `SANDBASE_ALLOW_PAID=true`。
 
-## Rules
+发现、查价、余额、历史、轮询、技能查询永远免费。
 
-- Only `sandbase_run`, `sandbase_passthrough`, `sandbase_chat`, `sandbase_embedding` and `sandbase_image` can spend money.
-- Data APIs whose pricing carries `free_quota` are free for the first `daily_limit` settled calls per organization each day, shared across those APIs and reset at 00:00 UTC; model calls always come out of the USD balance.
-- An async run returns a `run_id`: poll it with `sandbase_run_get`. Running it again is a second, billed job.
+## 三条注意
 
-## Not covered
+1. 只有那五个工具会花钱。
+2. 带 `free_quota` 的数据 API，每个组织每天前 `daily_limit` 次免费，共享、UTC 零点重置；模型调用始终从 USD 余额扣。
+3. 异步任务拿到 `run_id` 后用 `sandbase_run_get` 轮询。再跑一次 `sandbase_run` 是新的计费。
 
-The E2B-compatible sandbox (`sandbox.sandbase.ai`) and `/v1/agents/*` session and MCP-connection management are outside this plugin.
+## 不包含
+
+E2B 兼容沙箱（`sandbox.sandbase.ai`）和 `/v1/agents/*` 的会话、MCP 连接管理不在这个插件里。
