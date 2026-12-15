@@ -4,11 +4,36 @@
 
 ## 安装
 
-在 Magpie 的插件安装框粘贴 `github:WenliangCao/magpie-continuity`，或运行下面的命令。若使用 macOS 应用且没有 `magpie` 命令，可将其替换为 `/Applications/magpie.app/Contents/MacOS/magpie`。
+### 在服务器的 Magpie Web 界面安装
+
+即使「发现」里搜不到插件，也可以直接从 GitHub 安装。请打开目标服务器的 Magpie 管理页。
+
+1. 进入「插件 → 发现」，**清空右上角的搜索框**。在 Magpie Web 0.1.6465 中，有搜索词时会隐藏手动安装栏。
+2. 滚动到页面最底部，找到「已有想装的？」。复制下面一行到旁边的输入框，点击「安装」。
+
+   ```text
+   github:WenliangCao/magpie-continuity
+   ```
+
+3. 在「插件 → 已安装」里确认「长聊续航 · Continuity」已启用，网关中间件列出了 `onProvider`、`onEvent`、`onResponse`。
+
+### 在终端安装
+
+在运行 Magpie 的机器上，用启动服务的同一用户执行。若使用 macOS 应用且没有 `magpie` 命令，可将其替换为 `/Applications/magpie.app/Contents/MacOS/magpie`。
 
 ```sh
 magpie plugin add github:WenliangCao/magpie-continuity
+magpie plugin list
 ```
+
+使用 [Magpie 官方 Docker 镜像](https://usemagpie.ai/docs/zh/docker) 时，可在宿主机执行以下命令。若容器名不同，请将 `docker exec` 后的第一个 `magpie` 换成实际容器名。
+
+```sh
+docker exec magpie magpie plugin add github:WenliangCao/magpie-continuity
+docker exec magpie magpie plugin list
+```
+
+### 迁移与续聊设置
 
 从旧版迁移时，请在新插件正常加载后停用已有的百轮折叠、续接和空白过滤插件，避免重复处理。无须清空对话。普通历史折叠和进度过滤从下一次新请求开始生效，已经显示的历史空行不会被删除。
 
