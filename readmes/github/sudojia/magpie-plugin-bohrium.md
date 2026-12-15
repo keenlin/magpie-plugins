@@ -12,7 +12,7 @@
 - **仅光子 API Key**：无可用 Key 时自动创建 `payment_method=photon_only` 的“仅光子”Key；已有 Key 不会重复创建，多把 Key 时由你在下拉框或浏览器页面中选择。
 - **模型目录**：优先从模型网关动态读取，失败时回落到门户模型目录或内置目录。
 - **原生协议**：按模型支持能力分别使用 Responses、Chat Completions、Anthropic Messages 原生 SDK 协议，并暴露协议别名。
-- **每日任务**：自动领取 `club.bohrium.com` 当日未领取任务，并如实显示完成状态；不伪造完成。
+- **每日任务**：自动领取 `club.bohrium.com` 当日未领取任务，并自动触发对应产品的真实体验链路（Web 端对话、客户端对话、文献上传解析并提问、学术写作提交、App 端对话），随后回读任务状态并如实显示进度。
 - **余额与用量**：显示光子余额、账户余额、近 24 小时用量、套餐信用值、每日任务、新手任务与邀请奖励进度。
 
 ## 安装
@@ -79,15 +79,15 @@ https://github.com/sudojia/magpie-plugin-bohrium
 
 ## 每日任务（club.bohrium.com）
 
-`auth.checkin` 会读取并领取属于 `bohrium-user-community` 的每日任务。当前常见任务包括：
+`auth.checkin` 会读取并领取属于 `bohrium-user-community` 的每日任务，然后对当日仍为「已领取待完成」任务自动执行对应体验：
 
-- 体验玻尔科学空间「Web 端」；
-- 体验玻尔科学空间「客户端」；
-- 体验玻尔「文献阅读」；
-- 体验玻尔「学术写作」；
-- 体验玻尔科学空间「App 端」。
+- **体验玻尔科学空间「Web 端」**：代发一条 Web 端科研对话并上报该次任务事件；
+- **体验玻尔科学空间「客户端」**：以桌面客户端标识代发一条对话并上报该次任务事件；
+- **体验玻尔「文献阅读」**：自动创建/复用「文献阅读」文件夹，上传一份内置示例 PDF，等待解析就绪后在阅读页发起一次提问并上报；
+- **体验玻尔「学术写作」**：代发一次写作任务并上报；
+- **体验玻尔科学空间「App 端」**：以 App 标识代发一条对话并上报。
 
-**领取 ≠ 完成 ≠ 到账**：插件只负责领取，任务要求你在对应网页、客户端或 App 里真实完成操作（例如新建对话并发送问题、上传 PDF 后提问、提交写作任务等），服务端校验后才会计入完成并发放光子。插件不会伪造点击、对话或客户端事件。
+执行完后插件会轮询 `club.bohrium.com/api/plaza/tasks` 回读状态，直到全部完成或超时。如果某项自动完成失败（例如网络异常、服务端暂未计入、账号缺少身份字段），签到结果会如实列出「未完成：…」及失败原因；稍后手动再次触发签到即可重试。所有动作都走玻尔自身接口，不修改本地客户端、不伪造客户端登录，也不保证光子即时到账，最终以 `club.bohrium.com/#/daily` 页面为准。
 
 ## 新手任务与 10,000 光子说明
 
@@ -123,6 +123,7 @@ https://github.com/sudojia/magpie-plugin-bohrium
 - `clubUrl`：`https://club.bohrium.com`
 - `portalUrl`：`https://coding-plan.dp.tech`
 - `baseUrl`：`https://open.bohrium.com/openapi/model-gateway/v1`
+- `sbCloudUrl`：`https://sb-cloud.dp.tech`（每日任务对话与事件上报服务地址）
 - `auto_create_key`：默认开启，仅在账号没有任何 API Key 时自动创建仅光子 Key
 
 ## 隐私与运行说明
