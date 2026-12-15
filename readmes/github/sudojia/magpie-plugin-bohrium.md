@@ -7,7 +7,6 @@
 ## 功能
 
 - **浏览器一键登录**：自动打开独立临时 Chrome/Edge 配置窗口，登录完成后读取 `brmToken` 并关闭窗口、清理临时目录。
-- **内置邀请链接**：浏览器登录入口使用 `https://www.bohrium.com/bohrscience/invite?activityId=2&ref=BZirhfwRpkMiNKWWEgi4Ro`；新用户注册会进入该邀请页，已有账号直接登录即可。
 - **网页令牌 / Cookie 登录**：支持粘贴 `brmToken`、浏览器 Cookie、含 `brmToken` 的 JSON，或桌面端 `.cookies` 数组；支持自动续期、每日任务、余额与进度查询。
 - **纯 API Key 登录**：只用于模型调用，无法领取每日任务或查询网页端余额与任务进度。
 - **仅光子 API Key**：无可用 Key 时自动创建 `payment_method=photon_only` 的“仅光子”Key；已有 Key 不会重复创建，多把 Key 时由你在下拉框或浏览器页面中选择。
@@ -36,8 +35,8 @@ https://github.com/sudojia/magpie-plugin-bohrium
 
 ### 1. 浏览器登录（推荐）
 
-1. 在插件账号页选择 **“玻尔科学空间浏览器登录（内置邀请链接）”**。
-2. 插件会用独立临时浏览器打开邀请页；新用户通过邀请链接注册，老用户直接登录。
+1. 在插件账号页选择 **“玻尔科学空间浏览器登录”**。
+2. 插件会用独立临时浏览器打开玻尔登录页；新用户完成注册，老用户直接登录。
 3. 登录成功后插件自动读取 `brmToken`。
 4. 账号没有 API Key 且开启自动创建时，插件会创建一个 **仅光子** Key；有多把 Key 时会在浏览器窗口内弹出选择层，建议选择“仅光子”。
 5. 选择完成后浏览器自动关闭，临时配置目录会被清理。
@@ -124,7 +123,7 @@ https://github.com/sudojia/magpie-plugin-bohrium
 - `clubUrl`：`https://club.bohrium.com`
 - `portalUrl`：`https://coding-plan.dp.tech`
 - `baseUrl`：`https://open.bohrium.com/openapi/model-gateway/v1`
-- `autoCreateKey`：默认开启，仅在账号没有任何 API Key 时自动创建仅光子 Key
+- `auto_create_key`：默认开启，仅在账号没有任何 API Key 时自动创建仅光子 Key
 
 ## 隐私与运行说明
 
