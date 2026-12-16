@@ -65,7 +65,7 @@ magpie quota stepfun-studio
 Studio 的接口本身不接收调用方传入的工具定义，插件用**提示词桥接**补上这一步：
 
 - 把请求里的 `tools` 定义写进 `system_prompt`，要求模型只输出一个 JSON 对象 `{"name":"…","arguments":{…}}` 调用本地工具；历史对话（含之前的工具调用与 `[TOOL RESULT: …]`）放在 `content` 顶部的 CONVERSATION SO FAR 参考区（Studio 的输入安全审查会把 `system_prompt` 里的用户内容判成 CENSORED，所以历史必须留在 `content` 里），`content` 结尾是当前消息或工具结果；
-- 插件把 JSON 对象（也兼容旧 `<<<TOOL_CALL>>>` 标记和代码围栏）转成 OpenAI `tool_calls`，并做宽松解析：容许少写尖括号、加 `*` 等杂字符、Windows 路径里忘转义的单反斜杠、裸换行与代码围栏；
+- 插件把 JSON 对象（也兼容旧 `<<<TOOL_CALL>>>` 标记、代码围栏和 Studio 模型偶尔吐出的 `<tool_call_…><function=name>…<parameter=arguments>…` XML 风格调用）转成 OpenAI `tool_calls`，并做宽松解析：容许少写尖括号、加 `*` 等杂字符、Windows 路径里忘转义的单反斜杠、裸换行与代码围栏；
 - 如果模型绕过提示词直接用 Studio 原生 tool call 调 `Read`、`Bash` 等本地工具，插件会把这类原生调用事件也拦截下来转成 `tool_calls`，不等 Studio 的 `tool_unavailable`。
 
 这套桥接对 Claude Code 的 Read / Edit / Write / Bash / Glob 等工具实测可用。v0.2.1 起要求模型每次回复只调一个工具（避免并行多块时把 JSON 写坏）；模型偶尔写出损坏的 TOOL_CALL 块时，插件会丢弃该块，不再把 `<<<TOOL_CALL>>>` 原始标记当正文显示。v0.2.3 起标记解析兼容少写尖括号 / 加空格（如 `<<<TOOL_CALL>>`、`<<< TOOL_CALL >>>`）和代码围栏，并自动修复 Windows 路径里忘转义的单反斜杠（`E:\code\...`），提示词也要求 Windows 路径优先写正斜杠。但它是模拟出来的：
@@ -74,9 +74,13 @@ Studio 的接口本身不接收调用方传入的工具定义，插件用**提�
 - 图片/附件暂不转发；
 - Studio 内置云端工具仍存在，提示词越强越稳定，若经常跑偏可以换更强的模型或反馈。
 
+## 并发与限流
+
+Studio 套餐的并发上限是 12 个请求。Claude Code / ZCode 同时跑多个子代理时很容易瞬间超过，Studio 会返回 `STUDIO_RATE_LIMITED: concurrency reached, current: N, limit: 12`。v0.4.0 起插件在本地做了并发队列（默认最多 8 个并发），多出来的请求排队等待而不是直接失败；遇到 `STUDIO_RATE_LIMITED` / 429 会按 0.8s→8s 退避重试最多 5 次；请求结束或取消时会释放队列槽位并尽早 `StopRun`。
+
 ## 用量统计
 
-正常的 Studio 流末尾有 `final` 事件，插件会把准确的 `tokens_in / tokens_out / cached_tokens` 交给 magpie。原生工具调用被提前拦截、等不到 `final` 的请求，插件会用字符数估算 token（包括 Studio 服务端约 1400 token 的固定系统开销，`cached_tokens` 记为 0），让 magpie 能显示 token 数、上下文大小和速度；这类请求的 token 数是近似值。
+正常的 Studio 流末尾有 `final` 事件，插件会把准确的 `tokens_in / tokens_out / cached_tokens` 交给 magpie。原生工具调用被提前拦截、等不到 `final` 的请求，插件会用字符数估算 token（包括 Studio 服务端约 1400 token 的固定系统开销）；`cached_tokens` 按与最近同账号请求的最长公共前缀估算（加上 Studio 固定系统提示约 1024 token），让 magpie 的缓存命中率也有数据。准确的请求仍用 Studio 的 `final` 数据；估算请求的 token 与缓存数是近似值。
 
 ## 局限
 
