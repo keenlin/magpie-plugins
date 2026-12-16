@@ -7,11 +7,12 @@
 ## 功能
 
 - **浏览器一键登录**：自动打开独立临时 Chrome/Edge 配置窗口，提供国内版（中文登录页，支持手机号/微信等）和国际版（英文登录页，支持 Google/邮箱等）两个入口；登录完成后读取 `brmToken` 并关闭窗口、清理临时目录。
+- **读取本机桌面端登录态**：在运行 Agent2API 的电脑上只读扫描已登录的玻尔桌面端 Cookie 与 Local Storage，自动校验会话并解析 API Key，不启动、不修改桌面端，也不向插件目录写文件。
 - **网页令牌 / Cookie 登录**：支持粘贴 `brmToken`、浏览器 Cookie、含 `brmToken` 的 JSON，或桌面端 `.cookies` 数组；支持自动续期、每日任务、余额与进度查询。
 - **纯 API Key 登录**：只用于模型调用，无法领取每日任务或查询网页端余额与任务进度。
-- **仅光子 API Key**：无可用 Key 时自动创建 `payment_method=photon_only` 的“仅光子”Key；已有 Key 不会重复创建，多把 Key 时由你在下拉框或浏览器页面中选择。
+- **仅光子 API Key**：无可用 Key 时自动创建 `payment_method=photon_only` 的“仅光子”Key；已有 Key 不会重复创建。浏览器/网页令牌登录有多把 Key 时由你选择；本机桌面端登录会自动优先选择仅光子 Key，否则使用列表中的第一把。
 - **模型目录**：优先从模型网关动态读取，失败时回落到门户模型目录或内置目录。
-- **原生协议**：按模型支持能力分别使用 Responses、Chat Completions、Anthropic Messages 原生 SDK 协议，并暴露协议别名。
+- **原生协议**：按模型支持能力提供 Chat Completions、Responses、Anthropic Messages 协议及别名；默认以 Chat Completions 作为主条目，兼容 Agent2API 模型映射。
 - **每日任务**：自动领取 `club.bohrium.com` 当日未领取任务，并自动触发对应产品的真实体验链路（Web 端对话、客户端对话、文献上传解析并提问、学术写作提交、App 端对话），随后回读任务状态并如实显示进度。
 - **余额与用量**：显示光子余额、账户余额、光子包明细（剩余数量、合计、7 天内到期、最近到期日）、会员等级、近 24 小时用量、套餐信用值、每日任务、新手任务与邀请奖励进度。
 
@@ -41,7 +42,18 @@ https://github.com/sudojia/magpie-plugin-bohrium
 4. 账号没有 API Key 且开启自动创建时，插件会创建一个 **仅光子** Key；有多把 Key 时会在浏览器窗口内弹出选择层，建议选择“仅光子”。
 5. 选择完成后浏览器自动关闭，临时配置目录会被清理。
 
-### 2. 网页令牌 / Cookie
+### 2. 读取本机玻尔桌面端登录态
+
+适合 Agent2API 网关和玻尔桌面端装在同一台电脑，且桌面端已经登录的情况：
+
+1. 先打开并登录玻尔科学空间桌面端。
+2. 在 Agent2API 账号页选择 **“读取本机玻尔桌面端登录态”**，无需填写字段。
+3. 插件只读扫描本机桌面端数据目录（Windows 默认 `%LOCALAPPDATA%\com.bohrium.scix\.cookies` 和 `EBWebView\Default\Local Storage\leveldb`，并兼容 `com.bohrium.sci`、`%APPDATA%\com.bohrium.scix` 等候选目录），按 JWT 有效期选择最新会话。
+4. 读取后会联网校验会话（必要时自动续期），并解析账号 API Key；没有 Key 且开启自动创建时会创建仅光子 Key；有多把 Key 时优先选择仅光子 Key，否则选择第一把。
+
+注意：读取的是**运行插件/网关的那台电脑**上的桌面端，不是浏览器打开 Agent2API 面板的电脑；如果 Agent2API 部署在远程服务器或容器里，请改用浏览器或网页令牌登录。需要手动指定某一把已有 Key 时，也请使用网页令牌 / Cookie 登录。
+
+### 3. 网页令牌 / Cookie
 
 适合直接粘贴浏览器会话：
 
@@ -51,19 +63,19 @@ https://github.com/sudojia/magpie-plugin-bohrium
 - 在原始 Magpie 没有动态下拉框时，可同时填写 `preferredKeyId` 指定使用的 Key ID；
 - 可选填写 `manualApiKey` 直接指定 API Key（仍需有效的 `brmToken` 才能领取每日任务和查询进度）。
 
-### 3. 纯 API Key
+### 4. 纯 API Key
 
-只填写 API Key 即可调用模型。该模式不能领取每日任务，也无法查询光子余额、新手任务和邀请奖励；如需这些功能，请使用浏览器或网页令牌登录。
+只填写 API Key 即可调用模型。该模式不能领取每日任务，也无法查询光子余额、新手任务和邀请奖励；如需这些功能，请使用浏览器、本机桌面端或网页令牌登录。
 
 ## API Key 与仅光子说明
 
 - 创建 Key 页面：[https://coding-plan.dp.tech/#access](https://coding-plan.dp.tech/#access)
 - 模型网关 Base URL：`https://open.bohrium.com/openapi/model-gateway/v1`
 - 自动创建时请求体固定使用 `payment_method: "photon_only"`，并按 `/portal-config` 动态附带当前协议版本。
-- 自动创建只在账号 **完全没有 Key** 时发生；已有 1 把 Key 时直接读取使用，有多把 Key 时由你选择，不会偷偷新建。
+- 自动创建只在账号 **完全没有 Key** 时发生；已有 1 把 Key 时直接读取使用，不会偷偷新建。浏览器/网页令牌登录有多把 Key 时由你选择；本机桌面端登录会自动优先选择仅光子 Key，否则使用列表中的第一把。
 - 如不希望自动创建，可在插件开关中关闭 **“无可用 API Key 时自动创建仅光子 Key”**。
 
-## 原生协议与模型别名
+## 原生协议与模型映射
 
 插件会根据每个模型在网关返回的 `protocols` 自动选择协议：
 
@@ -73,9 +85,14 @@ https://github.com/sudojia/magpie-plugin-bohrium
 | `responses` | `@ai-sdk/openai` | `/responses` |
 | `messages` | `@ai-sdk/anthropic` | `/messages` |
 
-- 默认每个模型的主条目使用 `chat`（`chat > responses > messages`），这样在 Agent2API 里使用模型映射别名时，请求会经过普通会话式转发并正确改写为上游真实模型 ID，不会触发原生协议直通路径的别名解析问题。
+- 默认每个模型的主条目使用 `chat`（`chat > responses > messages`）。Agent2API 的普通会话式转发会先把模型映射别名改写为上游真实模型 ID，再交给插件，因此使用模型映射时请保持默认主协议。
 - 其余支持的协议会暴露别名，例如 `模型ID@responses`、`模型ID@messages`；别名只改变协议，实际发往网关的 `api.id` 仍是原始模型 ID。
-- 如需恢复 `responses > chat > messages` 的主协议顺序，可在插件设置中关闭 **“模型主协议优先使用 Chat Completions（兼容模型映射）”**。
+- **Agent2API 模型映射 + 原生协议限制**：在 Agent2API 3.7.x（已核对 3.7.0、3.7.1 与 main）中，`/v1/responses` 等原生协议直通路径（`native_payload::prepare` / `script::native::forward`）命中模型映射时，会把请求别名而不是映射后的真实模型 ID 传给插件；插件按已确认的模型目录校验后就会报 **“当前账号未提供所选模型”**（HTTP 502）。不走原生直通、改走普通会话式转发时，映射会被正确改写，因此不受影响。
+- 使用模型映射时的建议：
+  1. 保持 **“模型主协议优先使用 Chat Completions（兼容模型映射）”** 开启；
+  2. 映射目标填写模型主 ID（如 `deepseek-v4.1-flash-1214`），不要指向 `@responses` / `@messages` 别名；
+  3. 客户端优先使用 `/v1/chat/completions`，或让 `/v1/responses` 请求走可转换的普通会话式转发；
+  4. 若请求必须使用原生 Responses 的服务端状态/工具能力（例如带 `previous_response_id`），主协议为 Chat 时会被明确拒绝；此时需要直接调用未做映射的 `模型ID@responses`，或等待 Agent2API 修复原生直通路径的映射解析。关闭 `prefer_chat_protocol` 只会把主条目恢复为 Responses，并不能修复带映射别名的原生直通问题。
 - 模型网关的 Anthropic Messages 接口同样要求 `Authorization: Bearer <API Key>`，不接受 `x-api-key`。插件在 `loader.fetch` 中会删除宿主默认的 `x-api-key` 并改写为 Bearer。
 
 ## 每日任务（club.bohrium.com）
@@ -126,11 +143,12 @@ https://github.com/sudojia/magpie-plugin-bohrium
 - `baseUrl`：`https://open.bohrium.com/openapi/model-gateway/v1`
 - `sbCloudUrl`：`https://sb-cloud.dp.tech`（每日任务对话与事件上报服务地址）
 - `auto_create_key`：默认开启，仅在账号没有任何 API Key 时自动创建仅光子 Key
-- `prefer_chat_protocol`：默认开启，模型主条目优先使用 Chat Completions 协议，兼容 Agent2API 模型映射别名
+- `prefer_chat_protocol`：默认开启，模型主条目优先使用 Chat Completions 协议，兼容 Agent2API 模型映射；关闭后恢复 `responses > chat > messages` 主顺序
 
 ## 隐私与运行说明
 
 - 插件不向自身目录写入任何运行时缓存；凭据由 Agent2API / Magpie 宿主保存。
 - 插件不会在日志、错误信息或界面中输出完整的 `brmToken` 或 API Key。
 - 浏览器登录每次使用独立临时配置目录，并在完成、取消或超时后关闭浏览器、清理目录。
+- “读取本机玻尔桌面端登录态”只读运行插件的电脑上玻尔桌面端数据目录中的会话文件，不启动或修改桌面端，不上传本地文件，也不会把令牌写入插件目录。
 - 自动领取每日任务属于远端状态变更；若只想查看余额，不要手动触发签到操作。
