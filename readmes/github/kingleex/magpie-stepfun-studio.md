@@ -68,11 +68,15 @@ Studio 的接口本身不接收调用方传入的工具定义，插件用**提�
 - 插件把文本块转成 OpenAI `tool_calls`，多轮 `tool` 结果会折回对话记录给模型继续；
 - 如果模型绕过提示词直接用 Studio 原生 tool call 调 `Read`、`Bash` 等本地工具，插件会把这类原生调用事件也拦截下来转成 `tool_calls`，不等 Studio 的 `tool_unavailable`。
 
-这套桥接对 Claude Code 的 Read / Edit / Write / Bash / Glob 等工具实测可用，但它是模拟出来的：
+这套桥接对 Claude Code 的 Read / Edit / Write / Bash / Glob 等工具实测可用。v0.2.1 起要求模型每次回复只调一个工具（避免并行多块时把 JSON 写坏）；模型偶尔写出损坏的 TOOL_CALL 块时，插件会丢弃该块，不再把 `<<<TOOL_CALL>>>` 原始标记当正文显示。v0.2.3 起标记解析兼容少写尖括号 / 加空格（如 `<<<TOOL_CALL>>`、`<<< TOOL_CALL >>>`）和代码围栏，并自动修复 Windows 路径里忘转义的单反斜杠（`E:\code\...`），提示词也要求 Windows 路径优先写正斜杠。但它是模拟出来的：
 
 - 模型偶尔可能不按格式输出，或少见地调用 Studio 内置的 `python` / `file_write` 云工具（那会在 Studio 云端沙箱执行，改不到本机），失败时重试一次通常就好；
 - 图片/附件暂不转发；
 - Studio 内置云端工具仍存在，提示词越强越稳定，若经常跑偏可以换更强的模型或反馈。
+
+## 用量统计
+
+正常的 Studio 流末尾有 `final` 事件，插件会把准确的 `tokens_in / tokens_out / cached_tokens` 交给 magpie。原生工具调用被提前拦截、等不到 `final` 的请求，插件会用字符数估算 token（包括 Studio 服务端约 1400 token 的固定系统开销，`cached_tokens` 记为 0），让 magpie 能显示 token 数、上下文大小和速度；这类请求的 token 数是近似值。
 
 ## 局限
 
