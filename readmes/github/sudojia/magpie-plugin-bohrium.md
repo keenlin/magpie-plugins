@@ -65,16 +65,17 @@ https://github.com/sudojia/magpie-plugin-bohrium
 
 ## 原生协议与模型别名
 
-插件会根据每个模型在网关返回的 `protocols` 自动选择协议，而不是把所有模型都压成 OpenAI Chat Completions：
+插件会根据每个模型在网关返回的 `protocols` 自动选择协议：
 
 | 模型协议 | Agent2API / OpenCode `api.npm` | 网关路径 |
 | --- | --- | --- |
-| 优先 `responses` | `@ai-sdk/openai` | `/responses` |
-| `chat` | `@ai-sdk/openai-compatible` | `/chat/completions` |
+| `chat`（默认主协议） | `@ai-sdk/openai-compatible` | `/chat/completions` |
+| `responses` | `@ai-sdk/openai` | `/responses` |
 | `messages` | `@ai-sdk/anthropic` | `/messages` |
 
-- 每个模型的主条目优先使用 `responses > chat > messages`。
-- 其余支持的协议会暴露别名，例如 `模型ID@chat`、`模型ID@responses`、`模型ID@messages`；别名只改变协议，实际发往网关的 `api.id` 仍是原始模型 ID。
+- 默认每个模型的主条目使用 `chat`（`chat > responses > messages`），这样在 Agent2API 里使用模型映射别名时，请求会经过普通会话式转发并正确改写为上游真实模型 ID，不会触发原生协议直通路径的别名解析问题。
+- 其余支持的协议会暴露别名，例如 `模型ID@responses`、`模型ID@messages`；别名只改变协议，实际发往网关的 `api.id` 仍是原始模型 ID。
+- 如需恢复 `responses > chat > messages` 的主协议顺序，可在插件设置中关闭 **“模型主协议优先使用 Chat Completions（兼容模型映射）”**。
 - 模型网关的 Anthropic Messages 接口同样要求 `Authorization: Bearer <API Key>`，不接受 `x-api-key`。插件在 `loader.fetch` 中会删除宿主默认的 `x-api-key` 并改写为 Bearer。
 
 ## 每日任务（club.bohrium.com）
@@ -125,6 +126,7 @@ https://github.com/sudojia/magpie-plugin-bohrium
 - `baseUrl`：`https://open.bohrium.com/openapi/model-gateway/v1`
 - `sbCloudUrl`：`https://sb-cloud.dp.tech`（每日任务对话与事件上报服务地址）
 - `auto_create_key`：默认开启，仅在账号没有任何 API Key 时自动创建仅光子 Key
+- `prefer_chat_protocol`：默认开启，模型主条目优先使用 Chat Completions 协议，兼容 Agent2API 模型映射别名
 
 ## 隐私与运行说明
 
