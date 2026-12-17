@@ -31,6 +31,15 @@ magpie plugin add github:baijiu666/magpie-bohr
 - MatMaster：`matmaster/qwen4.0-max`（991K 上下文 / 65536 输出 / `low,medium,xhigh`）、`matmaster/deepseek-v4.1-flash-1017`（1M / 384000 / `low,high,max`）、`matmaster/hy4`（1M / 65536 / `high`），走 `agentId=matmaster`；Qwen-4.0-Max、Hy4 支持图片输入（先上传到工作区，再随 `fileIds` / `fileAttachments` 发送），DeepSeek 仅文本；流式边收边出，非图片附件与不支持图片的模型本地 400。
 - Key：`https://open.bohrium.com/openapi/model-gateway/v1`，目录 47 条（2026-12-17 宿主显示，上游有新增；排除 `dp-kev` 决策模型）；余额不足时上游返回 402。
 
+## 光子到期与节流（本地新增）
+
+- **限时光子（按到期）**：读 `/bohrapi/v1/account/user/integral` 与 `integral_page`，按“先到期先消耗”重建批次，
+  上报 `runsOutAt` / `runsOut` 给 magpie 路由，快过期的账号会被优先用掉；另附「光子明细」（剩几个包、7 天内到期多少）。
+  这是估算值，不是官方财务口径；流水拿不到就回退原来的套餐/额外光子窗口。
+- **Sigma 节流**：每账号 2 并发、全局 6、起始间隔 1s ±30%，429 按 `Retry-After` 冷却（≤10 分钟）。
+- 可调环境变量：`MAGPIE_BOHR_SIGMA_CONCURRENCY`、`MAGPIE_BOHR_SIGMA_GLOBAL_CONCURRENCY`、
+  `MAGPIE_BOHR_SIGMA_MIN_INTERVAL_MS`、`MAGPIE_BOHR_SIGMA_JITTER_PCT`、`MAGPIE_BOHR_SIGMA_MAX_COOLDOWN_MS`。
+
 ## 额度与签到
 
 `bohr` 卡片显示本月套餐额度、额外光子、账户余额与 MatMaster 免费额度（含刷新日期），并提供「导出账号」「复制 Key」；`bohr-key` 卡片显示账户余额与光子，并提供自己的「导出账号」。邀请进度不在卡片，写入 `checkin` 消息（`邀请进度 x/y`）。`checkin` 只作用于 `bohr`：每日任务、新手任务、客户端注册赠送、学术写作赠送与邀请活跃档并行执行。
