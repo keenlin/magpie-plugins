@@ -20,6 +20,7 @@ magpie plugin add github:baijiu666/magpie-bohr
 - `bohr`（Sigma）：只能用浏览器登录或从本机导入；登录成功后显式写入账号库。
 - `bohr-key`（模型网关）：支持 `cpa_`（按量）与 `cpk_`（套餐）Key 登录，只提供 Key 通道的模型；Key 按 API 密钥保存（界面「密钥」「添加另一个密钥」，账号显示 Key 尾 4 位）；按量额度卡显示 `账户余额` 与 `光子`，套餐显示 `套餐额度`（`plan_id` · 剩余 %）与到期时间；余额不足时聊天返回 402。
 - `bohr-key` 默认并发 25（官方每账户 25 并发 / TPM 1000 万，按量+套餐 Key 共享）；聊天类请求缺省 `auto_fallback: true`（可显式 `false`），`x-magpie-session` 映射为网关 `X-Model-Session-ID`；429 按 `Retry-After` 等待；长非流式请求建议改流式（单请求最长 2 小时，流式 10 分钟无输出会断）。
+- `bohr`（Sigma）并发 8（0.5.5 起，原 24；降低单账号流量以避开阿里云 WAF 405，阈值未实测）。
 
 ## 模型与通道
 
