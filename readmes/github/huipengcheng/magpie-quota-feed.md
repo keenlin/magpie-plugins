@@ -14,10 +14,12 @@ Install on macOS or Linux. No build or dependency installation is needed.
 magpie plugin add github:huipengcheng/magpie-quota-feed
 ```
 
-For a private repository, the GitHub shortcut can return 404. Clone with a GitHub SSH account that has access, then install the local checkout.
+To update Quota Feed, open **Plugins → Installed** and click **Update** on its row when available. The terminal command `magpie plugin update` updates all plugins.
+
+For development, you can install a local checkout instead.
 
 ```sh
-git clone git@github.com:huipengcheng/magpie-quota-feed.git
+git clone https://github.com/huipengcheng/magpie-quota-feed.git
 cd magpie-quota-feed
 magpie plugin add "$PWD"
 ```
@@ -42,7 +44,9 @@ Saving an enabled source connects it automatically. If an executable is missing,
 
 **Before updating or syncing**, review your enabled sources. Magpie can run their commands and read their files on every synced computer, including sources that previously waited for approval. Turn off any source you do not want to run.
 
-**Connected** means Magpie recognizes the source. Magpie schedules the first reading. Check **Allowances** for the result. Use the switch to pause or resume checks. **Edit** changes the name, icon or custom source details. **Remove** leaves the original command or file intact. After the last source is off or removed, some Magpie versions retain an inactive Quota Feed entry under Installed. It cannot query usage.
+**Enabled** means Magpie recognizes the source. Check **Allowances** for the first reading or a query error. Use the switch to pause or resume checks. **Edit** changes the name, icon or custom source details. **Remove** leaves the original command or file intact.
+
+Magpie calls each quota source a **Provider**. **Serves** lists the sources registered by this plugin. **Signed in** refers to Magpie’s local activation record. It does not verify your CLI session. **No models exposed** is expected for a quota-only plugin. After you turn off or remove the last source, some versions retain an inactive entry that cannot query usage.
 
 ## Refresh intervals
 
