@@ -1,4 +1,4 @@
-# zcode-fusion
+# magpie-fusion
 
 Lead/sidekick 融合插件：**写受限的 lead 会话**负责规划、状态与验收，**执行者（sidekick dynamic workflow run / 子代理）**负责实际动手；Brief 冻结与收据门禁在插件侧，token 预算刹车**默认关闭**（只计量，不拦派发）。
 
@@ -14,7 +14,7 @@ Lead/sidekick 融合插件：**写受限的 lead 会话**负责规划、状态�
 `fusion/*` 暴露（内置 `fusion/auto`，也可在侧边栏 Fusion 页面 / 供应商面板里配置组合）。
 
 ```bash
-magpie plugin add github:lwj19959632901-alt/zcode-fusion
+magpie plugin add github:lwj19959632901-alt/magpie-fusion
 magpie plugin login fusion
 ```
 
