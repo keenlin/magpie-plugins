@@ -1,12 +1,12 @@
-# opencode-antdigital-maas-auth — Maas-AntDigital（蚂蚁数科 MaaS）
+# maas-antdigital — Maas AntDigital（蚂蚁数科 MaaS）
 
 作者：SnarkyGhost
 
 OpenCode / Magpie 供应商插件：为 **AntDigital MaaS（蚂蚁数科 DTMaaS）** 提供模型推理入口，并把 **Token Plan for Agent 的 Credits 额度** 与 **按量付费账户余额** 显示为 Magpie 额度卡片。
 
 - provider id：`maas-antdigital`
-- 显示名：`Maas-AntDigital`
-- 包名：`opencode-antdigital-maas-auth`（MIT，零依赖，无构建步骤）
+- 显示名：`Maas AntDigital`
+- 包名：`maas-antdigital`（MIT，零依赖，无构建步骤）
 - 图标：`maas.antdigital.com` 官方 favicon（AntGroup SVG，内嵌为 data URI；版权归蚂蚁数科所有）
 
 ## 功能
@@ -23,21 +23,23 @@ OpenCode / Magpie 供应商插件：为 **AntDigital MaaS（蚂蚁数科 DTMaaS�
 **npm（推荐）**：
 
 ```bash
-magpie plugin add opencode-antdigital-maas-auth
+magpie plugin add maas-antdigital
 ```
 
-npm 页面：`https://www.npmjs.com/package/opencode-antdigital-maas-auth`
+npm 页面：`https://www.npmjs.com/package/maas-antdigital`
+
+> 原 npm 包名 `opencode-antdigital-maas-auth` 已迁到 `maas-antdigital`（旧包已 deprecated）。
 
 **GitHub（同样可用，不打 npm 也能装）**：
 
 ```bash
-magpie plugin add github:SnarkyGhost/opencode-antdigital-maas-auth
+magpie plugin add github:SnarkyGhost/maas-antdigital
 ```
 
-- 仓库：`https://github.com/SnarkyGhost/opencode-antdigital-maas-auth`
-- Magpie 插件页分享链接：`https://usemagpie.ai/p/opencode-antdigital-maas-auth`（GitHub 链接：`https://usemagpie.ai/p/github/SnarkyGhost/opencode-antdigital-maas-auth`）
-- 也可以 `git clone` 后从本地文件夹安装：`magpie plugin add ./opencode-antdigital-maas-auth`（或直接给绝对路径）。
-- 在 Magpie「插件」页搜索 `antdigital` / `opencode-antdigital-maas-auth` 即可找到（keywords 含 `magpie`、`magpie-plugin`、`opencode`、`opencode-plugin`、`antdigital`）；在「插件 → 发现 → 非官方插件 · GitHub」里按 Star 排序，0 Star 时位置靠后，可用上面链接直接打开详情或滑到底部。
+- 仓库：`https://github.com/SnarkyGhost/maas-antdigital`
+- Magpie 插件页分享链接：`https://usemagpie.ai/p/maas-antdigital`（GitHub 链接：`https://usemagpie.ai/p/github/SnarkyGhost/maas-antdigital`）
+- 也可以 `git clone` 后从本地文件夹安装：`magpie plugin add ./maas-antdigital`（或直接给绝对路径）。
+- 在 Magpie「插件」页搜索 `antdigital` / `maas-antdigital` 即可找到（keywords 含 `magpie`、`magpie-plugin`、`opencode`、`opencode-plugin`、`antdigital`）；在「插件 → 发现 → 非官方插件 · GitHub」里按 Star 排序，0 Star 时位置靠后，可用上面链接直接打开详情或滑到底部。
 
 安装后 Magpie 会加载插件入口 `opencode.mjs`（`package.json` 的 `main` 字段）。
 
@@ -48,7 +50,7 @@ magpie plugin add github:SnarkyGhost/opencode-antdigital-maas-auth
 ### 方式 A（推荐）：API Key + 浏览器登录控制台（自动读取 Cookie）
 
 1. 到控制台 **API Key** 页面复制一把 API Key（推理用），记为 `<apiKey>`。
-2. 在 Magpie 界面登录 `Maas-AntDigital`，或执行 `magpie plugin login maas-antdigital`，选择 **“API Key + 浏览器登录控制台（自动读取 Cookie，推荐）”**，按提示粘贴 `<apiKey>`。
+2. 在 Magpie 界面登录 `Maas AntDigital`，或执行 `magpie plugin login maas-antdigital`，选择 **“API Key + 浏览器登录控制台（自动读取 Cookie，推荐）”**，按提示粘贴 `<apiKey>`。
 3. 插件会弹出一个**专用** Edge/Chrome 窗口，并打开 `https://maas.antdigital.com/console/apiKey`。请在窗口里正常登录（支付宝扫码 / 账号密码 / 短信均可）——插件不读取账号密码。
 4. 登录成功后，插件通过浏览器调试协议读取 `antdigital.com` 域下的 Cookie，调用控制台接口确认 `tenantId` 与额度可用，然后自动关闭窗口、清理临时浏览器配置，并把 `apiKey` + `cookie` + `tenantId` 保存到本机 Magpie 的登录记录（`plugin-auth.json`）。
 5. 登录后查看额度卡片：
@@ -121,7 +123,7 @@ magpie quota
 
 如果你之前在 Magpie 里手工加过自定义供应商 `maas-api-antdigital`，它与本插件的 provider id `maas-antdigital` 不同，可以并存，插件也不读取它的配置。迁移步骤：
 
-1. 安装本插件并用**同一把 API Key** + 新复制的控制台 Cookie 登录 `Maas-AntDigital`。
+1. 安装本插件并用**同一把 API Key** + 新复制的控制台 Cookie 登录 `Maas AntDigital`。
 2. 验证推理与额度：
 
 ```bash
