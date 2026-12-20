@@ -69,7 +69,7 @@ The function returns one complete result; the plugin reshapes it into OpenAI Cha
 
 Image input follows the [official model list](https://docs.cloudbase.net/ai/available-models) and needs aiProxy 1.3.0 or later. Images go in user messages as OpenAI `image_url` parts (an `http(s)` link or a `data:image/...;base64` URL) and count toward the 6 MiB request size.
 
-Availability and billing depend on the environment. Under the [official source restrictions](https://docs.cloudbase.net/ai/ai-inspire-plan-usage-governance), third-party calls from Magpie, including calls via cloud functions, are not eligible for the growth-plan text or image gift quota. They may use a paid plan or fail.
+Availability and billing depend on the environment. Tested in December 2026: calls through this plugin were deducted from the growth-plan gift tokens. Tencent's [official source restrictions](https://docs.cloudbase.net/ai/ai-inspire-plan-usage-governance) still say third-party calls are not guaranteed to use the gift quota, and the policy may change, so check the actual charges in the CloudBase console.
 
 **DSH image generation (off by default, plugin 0.2.9+):** Chat-only users, including those on 0.2.4, don't need to change anything.
 
@@ -156,7 +156,7 @@ m plugin options cloudbase-bridge '{"gatewayBaseUrl":"http://127.0.0.1:8787"}'
 
 Errors come back as OpenAI-style `{ error: { message, code } }`, and the message usually says what happened. The common ones: `FUNCTIONS_NOT_FOUND` (function not deployed, or wrong environment), `AI_CHANNEL_NOT_ALLOWED` (the function must call the model via the Node SDK), `AI_MODEL_NOT_SUPPORTED` (model not available in your environment), 401 `PERMISSION_DENIED` (wrong or wrong-type API Key), timeouts, and `EXCEED_TOKEN_QUOTA_LIMIT` (quota spent or expired). Fixes for each are in [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
-Transient `429` responses use upstream `Retry-After` or, without it, local backoff. A 60-second hint is returned immediately; a client retry one second later gets a local `429` with about 59 seconds left, without another model call. Cooldowns apply to the same model and environment in one plugin process, not across Magpie instances. Local cooldown memory is bounded to 24 hours. The suggested concurrency for new accounts is `1`; this does not change the upstream limit. Rate-limit protection only needs a plugin update. Deploy `aiProxy` 1.3.3 separately for the DeepSeek text-recovery fixes.
+Transient `429` responses use upstream `Retry-After` or, without it, local backoff (from 0.2.21: about 1, 2, 4 and 8 s, up to 4 retries; in testing most of these 429s cleared within a second or two). A 60-second hint is returned immediately; a client retry one second later gets a local `429` with about 59 seconds left, without another model call. Cooldowns apply to the same model and environment in one plugin process, not across Magpie instances. Local cooldown memory is bounded to 24 hours. The suggested concurrency for new accounts is `1`; this does not change the upstream limit. Rate-limit protection only needs a plugin update. Deploy `aiProxy` 1.3.3 separately for the DeepSeek text-recovery fixes.
 
 ## Known limitations
 
