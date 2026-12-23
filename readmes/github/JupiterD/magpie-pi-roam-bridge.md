@@ -2,7 +2,7 @@
 
 # Bridge for Pi Roam
 
-[![npm version](https://img.shields.io/npm/v/magpie-pi-roam-bridge)](https://www.npmjs.com/package/magpie-pi-roam-bridge)
+[![GitHub Release](https://img.shields.io/github/v/release/JupiterD/magpie-pi-roam-bridge)](https://github.com/JupiterD/magpie-pi-roam-bridge/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/JupiterD/magpie-pi-roam-bridge/blob/HEAD/LICENSE)
 
 Magpie 第三方 Agent 插件 · Independent Magpie plugin for Pi Roam
@@ -22,11 +22,11 @@ Sync models, AGENTS.md, Skills and MCP servers from Magpie to Pi Roam, with auto
 
 先在本机启动一次 Pi Roam，使用 `default` Server。
 
-在 Magpie 插件市场搜索 `Bridge for Pi Roam`，或从 npm 安装。
+在 Magpie 插件市场搜索 `Bridge for Pi Roam`，或从 GitHub 安装。
 
 ```sh
-# 改动：从 npm 安装 Bridge for Pi Roam
-magpie plugin add npm:magpie-pi-roam-bridge
+# 改动：从 GitHub 安装 Bridge for Pi Roam
+magpie plugin add github:JupiterD/magpie-pi-roam-bridge
 ```
 
 > 请勿同时启用多个使用 Agent ID `pi-roam` 的插件，否则会发生冲突。
