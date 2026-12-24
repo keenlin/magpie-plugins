@@ -61,6 +61,8 @@ computer. Signing in here again updates the same device and takes the place of t
   buttons. **Open AIGO console** opens **My limits** in the AIGO console, where **Read now** takes a new
   reading and records who asked. **Reload AIGO's figures** has magpie read AIGO’s figures again at once, not
   the copy the plugin keeps for up to 5 minutes. `magpie quota action aigo` lists and runs them in a terminal.
+- **Projects**: the plugin tells AIGO which folder an agent works in and which git repository that folder
+  belongs to. Your statistics then count the worktrees and the subfolders of one repository as one project.
 - **Sign-in**: magpie renews the sign-in by itself.
 
 ## Settings
@@ -76,8 +78,16 @@ instead. The change takes effect from the next request.
 At sign-in the plugin sends this computer's hostname, operating system name and version, and CPU architecture.
 The AIGO console shows them beside the device under **Keys and devices**. Each request carries your access token,
 the session ID magpie reports and, for a subagent's request, the IDs of the subagent and of the subagent that
-spawned it. The plugin adds nothing else to a request: no working directory, no project name and no command
-line. The request itself goes to AIGO as the agent wrote it, and AIGO's
+spawned it.
+
+Each request also carries two folder paths in full, not only their last names: the folder the agent works
+in and, when that folder is in a git repository on this computer, the repository's folder, which is the same
+from every worktree. To find the repository's folder the plugin runs `git rev-parse` in the working folder,
+which needs git 2.31 or later. AIGO keeps both paths with your usage records and passes them on to nobody.
+Its console shows the working folder and the project name to you and to AIGO's administrators. The plugin
+adds nothing else to a request: no project name, no command line, no file name and no branch name.
+
+The request itself goes to AIGO as the agent wrote it, and AIGO's
 [privacy policy](https://aigo.sh/legal/privacy) covers what happens to it there. The reads of the remaining
 usage and of your statistics carry the access token, and the statistics read also carries the period, the
 breakdown and your time zone’s name.
