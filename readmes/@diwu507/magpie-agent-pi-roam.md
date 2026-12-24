@@ -1,3 +1,5 @@
+![Pi Roam for Magpie](assets/cover.png)
+
 # Pi Roam for Magpie
 
 [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/ssdiwu/magpie-agent-pi-roam/releases/latest) · [npm](https://www.npmjs.com/package/@diwu507/magpie-agent-pi-roam)
@@ -61,6 +63,7 @@ To refresh a local profile, generate a new folder, disconnect the old plugin and
 ## What changes
 
 - Magpie updates `providers.Magpie` on connection and catalog changes. Other providers remain intact. Changes made by hand within this entry can be overwritten. An empty catalog raises an error and the previous list may remain.
+- Each sync rebuilds the `providers.Magpie` entry from the current catalog. Credentials, endpoints, headers and prompts are never imported from Pi CLI or a separate metadata file.
 - The adapter uses the local gateway only. It maps advertised endpoints to Chat Completions, Responses, Anthropic Messages or Google Generative AI, and passes through supported context, output, image, reasoning and price metadata. Individual upstream models may impose additional limits.
 - Pi CLI and Pi Roam have separate visibility settings and credentials. No CLI files are read unless you explicitly pass `--cli`. Personal prompts and account data stay out of the package.
 - Assign MCP servers and skills in **Magpie Library**. The adapter targets the machine's `mcp.json` and `skills/` under the Pi family folder. Other sessions on this machine may see them too. Enable machine MCP in Roam, avoid duplicate server entries, and assign only trusted tools. Search, vision and image generation require configured services and may incur charges. The plugin leaves `AGENTS.md` alone.
@@ -76,3 +79,5 @@ Run `npm test` from the source repository. `npm run release:pack` uses npm, tar 
 Thanks to the authors of [Pi Roam Plus](https://github.com/SivanCola/magpie-agent-pi-roam-plus), [liuweifeng's adapter](https://github.com/liuweifeng/magpie-agent-pi-roam), [Pi to Roam](https://github.com/elonnzhang/magpie-pi-to-roam), [Bridge for Pi Roam](https://github.com/JupiterD/magpie-pi-roam-bridge) and [Caho1's adapter](https://github.com/Caho1/magpie-agent-pi-roam) for reference implementations.
 
 MIT · Unofficial community plugin.
+
+The unmodified Pi Roam icon is from [Pi](https://github.com/earendil-works/pi), Copyright (c) 2026 Earendil Inc., under the MIT license included in `assets/PI-ROAM-LICENSE`. This project is not published or endorsed by Earendil.
