@@ -15,7 +15,7 @@ key 在 [deeprelay.ai/cloud/api-keys](https://deeprelay.ai/cloud/api-keys) 创�
 
 ## 模型
 
-登录后从 `GET /v1/models` 实时读取，去掉 `deeprelay/` 前缀，所以 agent 里是 `deeprelay/deepseek-v4.1-flash`。套餐模型按 `coding_agent_rank` 排在前面。缓存 5 分钟。插件不维护静态模型快照，未登录时不会预置模型。
+从 `GET /v1/models` 实时读取，去掉 `deeprelay/` 前缀，所以 agent 里是 `deeprelay/deepseek-v4.1-flash`。套餐模型按 `coding_agent_rank` 排在前面。缓存 5 分钟。插件不维护静态模型快照，接口允许匿名读取时未登录也会显示模型。
 
 按量计费模型在目录里标 `· PAYG`，用 `magpie models` 或 `GET /v1/models` 看实时列表。倍率只对套餐模型生效，×1 不显示；按量计费不显示倍率。
 
