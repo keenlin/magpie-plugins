@@ -4,6 +4,8 @@ Open Design 中国站（[opendesign.cn](https://opendesign.cn/)）as its own pro
 
 > Unofficial — not reviewed by the magpie maintainers.
 
+> magpie 插件列表 / Discover 里显示的名字：**opendesign中国站**。
+
 ## Install
 
 - magpie: **Plugins → Discover → Unofficial (GitHub)**, search `Open Design 中国站` / `opendesign-cn`, or
