@@ -7,7 +7,7 @@
 - 插件版本：`dsh-purge-community 1.7.26`
 - 打包时间：2026-12-07（Asia/Shanghai）
 - 来源环境：`C:\Users\LV0025\.dsh`，profile = `desktop`
-- 文件数：843（精简后），解包后约 29 MB
+- 文件数：842（精简后），解包后约 29 MB
 - 源包 SHA256：`5cf3d450799fad82b7dfb075cfce9d4737edd906825cf8278bea724fa867e240`
 
 ---

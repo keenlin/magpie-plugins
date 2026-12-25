@@ -4,36 +4,30 @@
 [![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue.svg)](./LICENSE)
 [![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-purple.svg)](https://usemagpie.ai)
 
-为 [Magpie](https://usemagpie.ai) 和 [OpenCode](https://opencode.ai) 接入 freecode 的免费模型。
+为 [Magpie](https://usemagpie.ai) 和 [OpenCode](https://opencode.ai) 接入 freecode 的免费模型。无需安装或运行 freecode 桌面端，通过浏览器登录即可使用账户中的免费额度。
 
-无需安装或运行 freecode 桌面端，通过浏览器登录后即可使用账户中的免费额度。
+## 功能与优势
 
-## 功能
-
-- 浏览器登录 freecode，无需桌面应用
-- 自动读取账户可用的免费模型
-- 支持在 Magpie 和 OpenCode 中使用
-- 登录过期后自动续期
-- 查看账户今日剩余免费额度
-- 在账号并发上限时自动排队和重试
-- 支持 Windows 导入已有桌面端登录
+- 浏览器登录，跨平台使用；Windows 也可导入已有桌面端登录
+- 自动同步账户可用模型，并查看今日额度
+- 登录自动续期；并发受限时自动排队和重试
+- 同时支持 Magpie 与 OpenCode，无需单独启动桌面端
 - 支持自定义 API 和登录服务地址
-
-## 优势
-
-- 安装简单，直接从 GitHub 使用
-- 无需单独启动桌面端
-- 自动同步账户中的模型
-- 支持跨平台浏览器登录
-- 登录后自动处理续期
-- 可在 Magpie 中直接查看模型和额度
 
 ## 安装
 
+从 Magpie 插件商城或 GitHub 安装：
+
 ```sh
-magpie plugin add github:ATRI-1-I/magpie-freecode-auth
+magpie plugin add magpie-freecode-auth
 magpie plugin login freecode
 magpie provider test freecode
+```
+
+GitHub 直接安装：
+
+```sh
+magpie plugin add github:ATRI-1-I/magpie-freecode-auth
 ```
 
 本地目录安装：
@@ -42,31 +36,9 @@ magpie provider test freecode
 magpie plugin add ./magpie-freecode-auth
 ```
 
-## 登录
-
-运行登录命令后，Magpie 会打开 freecode 的浏览器登录页面：
-
-```sh
-magpie plugin login freecode
-```
-
-确认登录后，插件会自动保存登录状态并同步可用模型。
-
-Windows 用户如果已经登录了 freecode 桌面端，也可以导入现有登录：
-
-```sh
-magpie plugin login freecode --desktop
-```
-
 ## 模型
 
-插件会从账户获取可用模型，常见模型包括：
-
-- `freecode/free`：DeepSeek 4.1 Flash
-- `freecode/muse-ember`：Muse Ember
-- `freecode/gemini-neon`：Gemini Helium
-
-地区不可用的模型会标记为需要海外网络。
+插件从账户实时读取可用模型，常见模型包括 `freecode/free`（DeepSeek 4.1 Flash）、`freecode/muse-ember`（Muse Ember）和 `freecode/gemini-neon`（Gemini Helium）。模型可用性可能受地区限制。
 
 ## 查看额度
 
@@ -80,10 +52,53 @@ magpie quota freecode
 magpie plugin options magpie-freecode-auth '{"api":"https://api.example","auth":"https://auth.example"}'
 ```
 
-## 协议
+## English
 
-[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)，SPDX 标识为 `LicenseRef-MITNC-1.0`。
+An unofficial freecode provider for [Magpie](https://usemagpie.ai) and [OpenCode](https://opencode.ai). Sign in with your browser and use the free models available to your account—no freecode desktop app required.
 
-## 免责声明
+### Features
 
-本项目为非官方插件，与 freecode、Magpie 或 OpenCode 没有关联，也不代表其认可或支持。使用本插件即表示您自行承担相关风险，并应遵守适用服务条款和当地法律法规。
+- Cross-platform browser sign-in; Windows users can also import an existing desktop login
+- Automatically discovers account models and reports daily usage
+- Refreshes expired sessions automatically
+- Queues requests and retries when account concurrency is limited
+- Works with Magpie and OpenCode without a separate desktop app
+- Supports custom API and authentication endpoints
+
+### Install from the Magpie marketplace or GitHub
+
+```sh
+magpie plugin add github:ATRI-1-I/magpie-freecode-auth
+magpie plugin login freecode
+magpie provider test freecode
+```
+
+To install from a local directory:
+
+```sh
+magpie plugin add ./magpie-freecode-auth
+```
+
+### Models and quota
+
+Available models are read from your account. Common models include `freecode/free` (DeepSeek 4.1 Flash), `freecode/muse-ember` (Muse Ember), and `freecode/gemini-neon` (Gemini Helium). Availability may vary by region.
+
+```sh
+magpie quota freecode
+```
+
+### Custom endpoints
+
+```sh
+magpie plugin options magpie-freecode-auth '{"api":"https://api.example","auth":"https://auth.example"}'
+```
+
+## 协议 / License
+
+[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE). SPDX identifier: `LicenseRef-MITNC-1.0`.
+
+## 免责声明 / Disclaimer
+
+本项目为非官方插件，与 freecode、Magpie 或 OpenCode 无关联，也不代表其认可或支持。使用者应自行承担使用风险，并遵守适用的服务条款及法律法规。
+
+This is an unofficial community plugin and is not affiliated with or endorsed by freecode, Magpie, or OpenCode. Use it at your own risk and comply with applicable terms of service and laws.
