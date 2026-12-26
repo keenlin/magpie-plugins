@@ -1,46 +1,71 @@
-# Freecode Bridge
+<p align="center">
+  <img src="https://raw.githubusercontent.com/DaBinBinah/freecode-bridge/main/page/icon.png" width="96" height="96" alt="Freecode Bridge">
+</p>
+<h1 align="center">freecode-bridge</h1>
 
-Magpie 的非官方 freecode 供应商插件。Claude Code、Cherry Studio 和 OpenCode 等工具连接 Magpie，由 Magpie 转换 OpenAI 和 Anthropic 请求。插件负责设备登录、动态模型、额度和赞助侧栏。
+<p align="center">
+  <a href="https://x.com/yedabinbinah"><img src="https://img.shields.io/badge/Follow-%40yedabinbinah-000000?style=for-the-badge&logo=x&logoColor=white" alt="Follow @yedabinbinah on X"></a>
+  <a href="https://github.com/DaBinBinah"><img src="https://img.shields.io/badge/GitHub-DaBinBinah-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub DaBinBinah"></a>
+</p>
+<p align="center">👋 作者 <b>DaBin</b>，欢迎在 X（推特）关注我，第一时间获取插件更新，也欢迎交流和反馈！</p>
 
-**从 0.1.1 起，默认使用 freecode 浏览器登录。** 登录前模型列表为空。插件按账号实时读取模型，只有显式选择离线演示时才显示 Demo Chat 和 Demo Coder。
+[Magpie](https://github.com/yetone/magpie) / [OpenCode](https://opencode.ai/) 原生供应商插件。用自己的 [freecode](https://freecode.sh/) 账号登录后，可以在 Magpie、Cherry Studio、Claude Code 和 OpenCode 里使用账号可用的模型。赞助卡片单独显示在侧栏或浮窗里，不会写进模型回复和代码。
 
-本插件由社区维护，账号风险由使用者自行承担。默认使用公开的 `freecode-cli` 设备授权标识，浏览器可能显示 Freecode CLI。第三方接入未获官方背书。浏览器登录、账号模型、额度和赞助展示已在 macOS 上实测。启用设备验证后，已通过 Magpie 的 OpenAI 兼容接口收到真实模型回复。
+> 非官方桥接插件，使用自己的 freecode 账号，账号风险自负。赞助匹配可能使用部分请求文本，请勿发送密钥或未经授权的代码。
 
-## 安装与登录
+## 核心特性
 
-1. 阅读 [服务条款](https://freecode.sh/terms)、[隐私政策](https://freecode.sh/privacy) 和 [赞助说明](https://freecode.sh/how-its-free)，在 [官方账户设置](https://freecode.sh/account/settings#privacy-heading) 中自行选择数据许可和广告分享。插件只记录你是否确认完成选择，不会代你同意或修改官网偏好。
-2. 在 Magpie 安装 `freecode-bridge`，选择“使用 freecode 浏览器登录”。阅读并确认条款后，单独选择是否允许设备验证。也可以运行以下命令。已安装时跳过第一行。
+- **浏览器登录**。登录信息由 Magpie 或 OpenCode 保存在本机，插件会在令牌过期前尝试续期。
+- **实时模型与额度**。从 freecode 获取模型列表、每日剩余额度和重置时间。活动额度单独列出，额度用完不会自动换号。
+- **流式对话与工具调用**。Magpie 接收 OpenAI 或 Anthropic 格式的请求，插件通过 Messages 接口调用选中的 freecode 模型。支持流式与非流式文本对话，暂不支持图片和文件。
+- **独立赞助面板**。macOS 浮窗不抢键盘焦点，卡片可见时可以继续在其他应用输入。流式请求遇到暂时缺卡时，可按服务端提示等待并再申请一次。
+- **多轮对话与排队**。宿主提供会话标识时，追问和工具结果沿用同一对话。并发请求按顺序处理，排队时可以取消。
 
-   ```sh
-   magpie plugin add freecode-bridge
-   magpie plugin login freecode-bridge
-   ```
+## 安装（Magpie）
 
-3. 在 freecode 网页核对设备码，仅授权自己刚发起的登录。回到供应商页点击“重新获取模型”，从实际返回的 `freecode-bridge/<模型 ID>` 中选择。没有权限或登录失效时，请根据提示重新登录。
-4. 点击供应商页的“测试模型”。macOS 独立浮窗可以放在聊天窗口旁边，卡片露出至少一半时可以继续在其他应用输入。浏览器或 Magpie 内嵌面板需要在展示时保持焦点。工具始终连接 Magpie 网关。
-5. 在 macOS 上，插件会优先用已安装的 Apple Command Line Tools 在临时目录中编译并打开独立的赞助窗口。未安装工具或编译失败时改用默认浏览器。Windows 和图形桌面 Linux 也使用浏览器。自动打开浏览器的频率限制为每分钟一次。设置 `"autoOpenPanel":false` 可关闭自动打开。SSH 会话不会启动浏览器。
+```bash
+magpie plugin add freecode-bridge
+```
 
-## 确认 freecode 提供的模型
+也可以在 Magpie 插件市场搜索 `freecode-bridge`。查看 [npm 版本](https://www.npmjs.com/package/freecode-bridge) 或 [GitHub 发布记录](https://github.com/DaBinBinah/freecode-bridge/releases)。
 
-```sh
+1. 打开 **供应商 → Freecode Bridge → 使用 freecode 浏览器登录**。阅读 [服务条款](https://freecode.sh/terms)、[隐私政策](https://freecode.sh/privacy) 和 [赞助说明](https://freecode.sh/how-its-free)，在 [官方账户设置](https://freecode.sh/account/settings#privacy-heading) 中自行选择数据许可和广告分享。插件只记录你是否确认完成选择。设备验证单独授权，默认关闭。
+2. 在浏览器核对设备码，仅授权自己刚发起的登录。插件默认使用 `freecode-cli` 的设备授权标识，页面可能显示 Freecode CLI。
+3. 回到 Magpie，点击 **重新获取模型**，**勾选**要用的模型并保存。登录前模型列表为空。只有显式启用离线演示时才会出现 Demo Chat 和 Demo Coder。
+4. 点击 **测试模型**。保持赞助卡片可见，等面板显示“模型已响应”后即可开始对话。
+
+### 在 Cherry Studio 中使用
+
+在 **设置 → 模型服务** 添加一个 **OpenAI 兼容** 服务商，填入 Magpie 网关的地址和密钥。点击“获取模型列表”，添加已在 Magpie 勾选的 `freecode-bridge/<模型 ID>`，启用服务商并新建对话。使用期间保持 Magpie 运行。
+
+例如，账号目录中显示 DeepSeek 4.1 Flash 12-14 且 ID 为 `free` 时，在 Cherry Studio 中选择 `freecode-bridge/free`。实际名称和 ID 以你的账号返回结果为准。
+
+### Magpie CLI
+
+```bash
+magpie plugin login freecode-bridge
 magpie provider refresh freecode-bridge
 magpie models
 magpie provider test freecode-bridge free
 ```
 
-最后一条命令适用于列表中有 `freecode-bridge/free` 的账号。请以刷新后显示的 ID 为准。比如 `DeepSeek 4.1 Flash 12-14` 是 freecode 当前提供的模型名称，`free` 是对应 ID，测试输出中的 `anthropic` 表示 Messages 协议。插件会把选中的 ID 发给 freecode，不会转发到其他供应商。CLI 测试可能启动单独的插件进程，面板端口及计数与桌面端彼此独立。
+已登录时可跳过第一行。最后一行的 `free` 请换成实际模型 ID。测试输出中的 `anthropic` 代表 Messages 协议，模型仍由 freecode 提供。CLI 可能启动独立插件进程，面板端口和计数与桌面端彼此独立。
 
-## macOS 赞助浮窗
+## 使用须知
 
-从 0.1.5 开始，独立浮窗自动打开时不抢键盘焦点。插件在本机使用系统提供的窗口位置、层级和遮挡信息核对可见面积，不截屏，不保存或上传其他窗口的信息。显示器休眠、窗口不在当前桌面或无法确认可见时暂停计时。恢复后需重新连续可见一秒，仍须等赞助服务确认展示。浏览器和内嵌侧栏无法核对其他窗口的遮挡情况，继续使用焦点检查。
+### 赞助窗口
 
-## 多轮对话与排队
+macOS 优先使用已安装的 Apple Command Line Tools 在临时目录中编译并打开独立浮窗。未安装工具或编译失败时改用默认浏览器。Windows 和图形桌面 Linux 也使用浏览器。自动打开浏览器的频率限制为每分钟一次。设置 `"autoOpenPanel":false` 可关闭自动打开。SSH 会话不会启动浏览器。
+
+插件在本机使用系统提供的窗口位置、层级和遮挡信息核对可见面积，不截屏，不保存或上传其他窗口的信息。显示器休眠、窗口不在当前桌面或无法确认可见时暂停计时。恢复后需重新连续可见一秒，仍须等赞助服务确认展示。浏览器和内嵌侧栏无法核对其他窗口的遮挡情况，继续使用焦点检查。
+
+### 多轮对话与排队
 
 - 宿主通过 `chat.headers` 提供会话标识时，同一会话的追问和工具结果沿用同一个 freecode 对话 ID。插件仅在内存中保存映射，最多 256 条，空闲 30 分钟后失效。未提供标识时，每次请求单独创建对话 ID。每次请求仍需独立的赞助展示确认。
 - 在同一插件进程和面板内，上一条回复结束或取消后，下一条才开始申请卡片。最多等待 8 条请求，每条最多排队 90 秒。排队时取消不会消耗展示。
 - 如果遇到 429，面板会根据服务端返回的有效等待时间倒计时。请等倒计时结束再试。等待期间插件会在本机拦下新对话，不会自动重发上一条消息。每日额度和活动额度分开显示，活动额度标明适用的模型。
 
-## 如何排查 403
+## 常见问题与 403 排查
 
 - **无法确认窗口可见**。请恢复最小化的浮窗并移开遮挡物。使用浏览器时，在前台打开[本机面板](http://127.0.0.1:14337/)或 Magpie 侧栏，确认页面显示“面板已就绪”。自定义端口以错误提示里的地址为准。
 - **没有可展示的广告**。流式对话收到 1 至 60 秒的等待提示时，插件会在本机等待，倒计时结束后再申请一次卡片。期间保持窗口可见即可，无需重发消息。等待中取消请求、关闭窗口或登录发生变化时会停止。仍无卡片时，本次模型请求不会发出。没有等待时间、等待时间超过 60 秒或使用非流式对话时，请按提示稍后手动重试。
@@ -56,7 +81,7 @@ magpie provider test freecode-bridge free
 
 可以重新登录更改选择。对于 0.1.1 的旧登录，明确同意上述处理后，也可在该插件选项中设置 `"verifyDevice":true`，按原登录继续验证。移除该选项并重新加载插件即可停止使用旧登录的设备验证。新登录时的选择优先。服务端能否接受设备验证取决于 freecode。
 
-## 从 0.1.0 升级
+### 从 0.1.0 升级
 
 旧版的“API key 已登录”只代表本机演示。升级后如仍有这条演示记录，请在 Freecode Bridge 供应商中移除它，再用浏览器登录。若曾手动设置 `"backend":"mock"`，将其改为 `"backend":"freecode"` 并重新加载插件。无需手动添加模型 ID。
 
@@ -77,7 +102,7 @@ magpie provider test freecode-bridge free
 
 ![演示面板](https://raw.githubusercontent.com/DaBinBinah/freecode-bridge/main/docs/panel-zh.png)
 
-## 开发和验证
+## 测试
 
 使用 Node.js 22 及以上版本。
 
@@ -93,3 +118,16 @@ bun test test/
 实现参考了 [dia-bridge](https://www.npmjs.com/package/dia-bridge) 的供应商结构、[Manarouter](https://github.com/RobertoTornel/Manarouter) 的授权和额度逻辑，以及 [SullensCR/freecode-bridge](https://github.com/SullensCR/freecode-bridge) 展示的 Messages 协议。后者未列出开源许可，本项目独立实现。插件宿主协议见 [Magpie 文档](https://usemagpie.ai/docs/plugins)。
 
 会话关联与活动额度展示参考了 [LuckerYan 的插件](https://github.com/LuckerYan/magpie-plugin-freecode)，请求排队和限流提示参考了 [ATRI 的插件](https://github.com/ATRI-1-I/magpie-freecode-auth)。本项目独立实现这些功能。
+
+## Author
+
+Made with ❤️ by **DaBin**. Questions, bug reports and ideas are welcome. Say hi on [X](https://x.com/yedabinbinah) or [open an issue](https://github.com/DaBinBinah/freecode-bridge/issues).
+
+- GitHub · [@DaBinBinah](https://github.com/DaBinBinah)
+- X (Twitter) · [@yedabinbinah](https://x.com/yedabinbinah)
+
+作者 **DaBin**，欢迎在 GitHub 或 X（推特）上找我反馈问题、交流想法，我会持续更新。也可以直接[提 issue](https://github.com/DaBinBinah/freecode-bridge/issues)。
+
+## License
+
+[MIT](LICENSE)
