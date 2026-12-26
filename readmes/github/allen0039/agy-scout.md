@@ -50,7 +50,7 @@ docker compose up -d
 
 ```bash
 # 1. 初始化配置文件（server_url / carpool_code / email）
-agy-scout init --server https://scout.example.com --code AGYS-XXXX-XXXX-XXXX --email alice@gmail.com
+agy-scout init --server https://gg.example.com --code AGYS-XXXX-XXXX-XXXX --email member@gmail.com
 
 # 2. 启动纯后台只读采集器（默认 0 次调用 agy CLI，零本地端口占用）
 agy-scout agent
