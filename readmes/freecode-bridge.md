@@ -53,6 +53,14 @@ magpie provider test freecode-bridge free
 
 ## 使用须知
 
+### 上下文窗口与最大输出
+
+点击 Magpie 中的 **重新获取模型** 后，再刷新 Cherry Studio 的模型列表。上下文窗口包括输入和输出，最大输出只控制一次回复的生成预算。
+
+- 优先读取 freecode 账号目录。对明确标注为 DeepSeek 4.1 Flash 12-14 的模型，目录缺少参数时，插件参考 [DeepSeek 模型规格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 提供 1,000,000 tokens 的上下文估计，默认输出预算为 32,768 tokens。freecode 实际上限可能更低。不会只凭 `free` 这个 ID 套用参数。
+- 可以在 Magpie 的 Freecode Bridge 插件选项中设置 `maxOutputTokens`（正整数），同时指定默认值和本机上限。客户端指定更小的值时会保留该值。若账号目录给出了更低的上限，配置不会将它抬高。`contextWindow` 只在目录缺少上下文时提供参考值。两项设为 `0` 时使用自动设置。
+- 若只想调整某一条对话，直接在客户端设置最大输出，避免改动其他对话。输出预算更大时，长回复可能花费更多时间和额度。空白回复达到上限时会提示原因，不会自动重发。已有正文或工具调用时保留原有内容和结束原因。
+
 ### 赞助窗口
 
 macOS 优先使用已安装的 Apple Command Line Tools 在临时目录中编译并打开独立浮窗。未安装工具或编译失败时改用默认浏览器。Windows 和图形桌面 Linux 也使用浏览器。自动打开浏览器的频率限制为每分钟一次。设置 `"autoOpenPanel":false` 可关闭自动打开。SSH 会话不会启动浏览器。
