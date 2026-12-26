@@ -16,10 +16,23 @@
 
 **QuWork Plus** 是一款面向 Magpie 的 QuWork 插件。从账号接入到模型对话，从积分查询到日常权益，把常用操作放在同一个工作台中。
 
+## 安装与开始使用
+
+在 Magpie 的「插件 → 发现」中打开 [QuWork Plus 插件详情](https://usemagpie.ai/p/github/yhoops/magpie-quwork-plus)，确认后安装。
+
+也可在终端运行：
+
+```powershell
+magpie plugin add github:yhoops/magpie-quwork-plus
+```
+
+安装后，在供应商 `quwork-plus` 下选择登录方式，完成登录并选择可用模型。账号信息由 Magpie 保存在配置目录的 `plugin-auth.json` 中，不会写入插件源码。
+
 ## 模型与对话
 
 - 在 Magpie 中选择 QuWork 提供的模型，进行流式对话。
 - 查看并手动刷新模型目录，按模型能力使用图片等多模态输入。
+- 可用目录由平台与账号决定，可包含 DeepSeek、Qwen、GLM、Kimi、MiniMax 等模型系列。
 - 支持多个账号，按需管理不同账号的模型访问。
 
 ## 账号管理
