@@ -65,7 +65,7 @@
 magpie plugin add magpie-detection-station
 ```
 
-或者在 Magpie 里打开 **插件 → 发现**，搜索 `magpie-detection-station`、`detection`、`relay`、`model` 或「检测站」，在 **npm 上的插件** / **非官方插件 · GitHub** 里找到 **检测站 Detection Station** 点安装。
+或者在 Magpie 里打开 **插件 → 发现**，搜索 `magpie-detection-station`、`detection`、`relay`、`model` 或「检测站」，在 **npm 上的插件** / **非官方插件 · GitHub** 里找到 **检测站** 点安装。
 
 也可以直接指定 GitHub 仓库（仓库带 `magpie-plugin` topic）：
 
