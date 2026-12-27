@@ -1,8 +1,12 @@
-# <img src="docs/logo.svg" width="28" height="28" align="top" alt="" /> magpie-gemini-web
+# <img src="docs/logo.svg" width="28" height="28" align="top" alt="" /> magpie-gemini-web-bridge
 
-[![npm version](https://img.shields.io/npm/v/magpie-gemini-web?style=flat-square&logo=npm&color=4f46e5)](https://www.npmjs.com/package/magpie-gemini-web) [![npm downloads](https://img.shields.io/npm/dw/magpie-gemini-web?style=flat-square&color=06b6d4)](https://www.npmjs.com/package/magpie-gemini-web) [![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-3b82f6?style=flat-square)](https://usemagpie.ai/) [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22-8b5cf6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/) [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-6366f1?style=flat-square)](https://github.com/501NoClue/magpie-gemini-web) [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/magpie-gemini-web-bridge?style=flat-square&logo=npm&color=4f46e5)](https://www.npmjs.com/package/magpie-gemini-web-bridge) [![npm downloads](https://img.shields.io/npm/dw/magpie-gemini-web-bridge?style=flat-square&color=06b6d4)](https://www.npmjs.com/package/magpie-gemini-web-bridge) [![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-3b82f6?style=flat-square)](https://usemagpie.ai/) [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22-8b5cf6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/) [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-6366f1?style=flat-square)](https://github.com/501NoClue/magpie-gemini-web) [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
 
 中文 | [English](README.en.md) | [贡献与反馈指南](CONTRIBUTING.md)
+
+> **关于本项目（fork 说明）**：本仓库是 [501NoClue/magpie-gemini-web](https://github.com/501NoClue/magpie-gemini-web) 的第三方 fork，遵循 MIT 协议。原始代码、文档与设计的版权归上游作者及贡献者所有；本 fork 只在此基础上修复问题（见下方更新说明），并使用独立的 npm 包名 **`magpie-gemini-web-bridge`** 发布，以便与上游包区分、也可同时安装。本仓库不代表上游官方，也不暗示上游为本 fork 背书；如果你不需要本 fork 的修复，欢迎优先使用并支持[上游项目](https://github.com/501NoClue/magpie-gemini-web)。
+>
+> **本 fork 的改动（0.21.11）**：修复部分已登录 Gemini Web 账号（Google 账号语言不是默认英语，例如 English (UK)）在检查 Cookie 时被 Google 同站 302 到 `/app?hl=en-GB` 而误判为「Cookie 已失效 / 被重定向到登录页」的问题；插件与后端（`4.37.0-hlfix.1`）都会跟随 `gemini.google.com` 同站跳转，跨站跳转（登录页、验证码页）仍按错误处理。包名由 `magpie-gemini-web` 改为 `magpie-gemini-web-bridge`，本地数据目录仍沿用 `magpie-gemini-web` 以兼容已有账号与配置。
 
 让 [Magpie](https://usemagpie.ai/) 通过你的 Google 账号使用 **Google AI Studio** 与 **Gemini 网页版**，也可在 [Agent2API](https://github.com/aimod-cc/Agent2API) 中加载。插件在本机自动运行 [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) 与 [gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go)，提供对话、原生工具调用、Nano Banana 图片生成与 Deep Research 等能力。
 
@@ -29,7 +33,7 @@
 
 ## 快速开始
 
-在 Magpie 插件市场安装 **magpie-gemini-web** 后，按需登录以下任一（或两个）Provider。默认由插件下载对应后端、校验 SHA-256 并在后台自启，无需安装 Go 或其它依赖。AI Studio 默认自动跟随官方最新稳定版，也可关闭自动更新、指定自己的程序或连接独立服务。
+在 Magpie 插件市场安装 **magpie-gemini-web-bridge**（npm 包名相同；上游 npm 包仍叫 `magpie-gemini-web`）后，按需登录以下任一（或两个）Provider。默认由插件下载对应后端、校验 SHA-256 并在后台自启，无需安装 Go 或其它依赖。AI Studio 默认自动跟随官方最新稳定版，也可关闭自动更新、指定自己的程序或连接独立服务。
 
 ### 方式一：Google AI Studio (`ai-studio`)
 
@@ -84,7 +88,7 @@
 
 ### 在 Agent2API 中使用
 
-[Agent2API](https://github.com/aimod-cc/Agent2API) 可以把本插件当作 Magpie / OpenCode 插件加载。在它的插件目录里安装 `magpie-gemini-web`，登录步骤与上面相同。模型来自本机的 Google AI Studio 与 Gemini 网页版。
+[Agent2API](https://github.com/aimod-cc/Agent2API) 可以把本插件当作 Magpie / OpenCode 插件加载。在它的插件目录里安装 `magpie-gemini-web-bridge`，登录步骤与上面相同。模型来自本机的 Google AI Studio 与 Gemini 网页版。
 
 - 两个 Provider 的登录方式都会列出。本地服务没在运行时，开始登录才会启动它。
 - 连接已有后端时，在密码框里填写 API key。
@@ -134,18 +138,18 @@
 
 ```bash
 # 仅关闭 Gemini Web 的图片输入，保留 AI Studio 的图片输入
-magpie plugin options magpie-gemini-web '{"allowImages":false,"studio":{"allowImages":true}}'
+magpie plugin options magpie-gemini-web-bridge '{"allowImages":false,"studio":{"allowImages":true}}'
 
 # 关闭 AI Studio 的图片输入
-magpie plugin options magpie-gemini-web '{"studio":{"allowImages":false}}'
+magpie plugin options magpie-gemini-web-bridge '{"studio":{"allowImages":false}}'
 
 # 为 AI Studio 配置代理
-magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
+magpie plugin options magpie-gemini-web-bridge '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
 ```
 
 > **Windows PowerShell**：`magpie` 实际运行的是 `magpie.cmd` 包装器，它转发参数时会弄丢 JSON 里的双引号。请直接调用它背后的可执行文件：这个文件和 `magpie.cmd` 在同一个文件夹（`where.exe magpie` 可以找到），文件名可能是 `magpie-windows-amd64.exe` 之类，Magpie 的「设置 → 命令行」里也会显示。写法取决于 PowerShell 版本（用 `$PSVersionTable.PSVersion` 查看）：
-> - PowerShell 7.3 及以上，默认设置：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web '{"allowImages":true}'`
-> - Windows PowerShell 5.1（系统自带）：它不会替你转义参数里的双引号，要写成 `\"`：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web '{\"allowImages\":true}'`
+> - PowerShell 7.3 及以上，默认设置：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web-bridge '{"allowImages":true}'`
+> - Windows PowerShell 5.1（系统自带）：它不会替你转义参数里的双引号，要写成 `\"`：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web-bridge '{\"allowImages\":true}'`
 
 | 选项 | 默认值 | 适用范围 | 说明 |
 | :--- | :--- | :--- | :--- |
@@ -227,7 +231,7 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 
 **安全与数据目录：**
 - 两个后端均只监听 `127.0.0.1`，Cookie 与登录态仅保存在本机，Magpie 仅保存本地生成的随机 API Key。
-- **Gemini Web 数据目录**：`~/.local/share/magpie-gemini-web`（可通过 `GEMINI_WEB_DATA_DIR` 修改），日志位于 `backend.log`。支持 macOS、Linux、Windows（x64 / arm64）。
+- **Gemini Web 数据目录**：`~/.local/share/magpie-gemini-web`（内部目录名沿用旧包名以兼容已有账号与配置；可通过 `GEMINI_WEB_DATA_DIR` 修改），日志位于 `backend.log`。支持 macOS、Linux、Windows（x64 / arm64）。
 - **AI Studio 数据目录**：`~/.local/share/magpie-ai-studio`（可通过 `AI_STUDIO_DATA_DIR` 修改），日志位于 `backend.log`（超 10 MB 下次启动自动轮转）。默认使用 2048 端口，被占用时自动顺延并记录在 `config.json`。支持 macOS、Linux（x64 / arm64）与 Windows x64。
 - **卸载与清理下载资产**：在 Magpie 中删除插件（或运行 `npm run studio:clean`、`npm run backend:clean`）会停止插件托管的本地服务并删除其已下载二进制及安装包。**自备 AIStudio2API 模式会保留该后端进程、程序及整个数据目录**，由用户自行停止和清理。
   - 清理会保留 `auth/`、`gemini.db`、`config.json`、`.env` 与 `secrets.json`，以便重装插件或下次发起请求时自动按需重装后端、免去重新登录或导 Cookie；若要彻底停用自动重装，请在 Magpie 中删除对应登录卡片或一并删除数据目录中的配置文件。
@@ -290,7 +294,7 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 
 ## 许可证
 
-MIT。上游 `gemini-web2api-go` 同为 MIT（见 `LICENSE-UPSTREAM`）。
+MIT（见 `LICENSE`）。本仓库 fork 自 [501NoClue/magpie-gemini-web](https://github.com/501NoClue/magpie-gemini-web)，同样以 MIT 发布，原版权归其作者与贡献者所有。项目还包含或依赖两个上游 MIT 项目：`gemini-web2api-go`（见 `LICENSE-UPSTREAM`）与 [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API)（© Mag1cFall，见 `LICENSE-AISTUDIO`）。MIT 允许修改、改名与再发布，条件是保留版权声明与许可声明；本仓库与 npm 包内均随附上述三份许可文件。若原项目作者对命名或署名方式有不同意愿，欢迎通过 issue 联系调整。
 
 ---
 

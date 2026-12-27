@@ -17,8 +17,8 @@
 
 ## 核心特性
 
-- **浏览器登录**。登录信息由 Magpie 或 OpenCode 保存在本机，插件会在令牌过期前续期。令牌提前失效时也会自动换新，不用重新登录。
-- **实时模型与额度**。从 freecode 获取模型列表、每日剩余额度和重置时间。活动额度单独列出，额度用完不会自动换号。
+- **设备码登录**。可自动打开浏览器，也可以复制链接到另一台设备授权。登录信息由 Magpie 或 OpenCode 保存在本机，插件会在令牌过期前续期。令牌提前失效时也会自动换新，不用重新登录。
+- **实时模型与额度**。从 freecode 获取模型列表、每日剩余额度和重置时间。同时刷新只查询一次。每日额度或活动额度有一项暂时读不到时，显示另一项。发送消息前仍会重新检查额度。
 - **流式对话与工具调用**。Magpie 接收 OpenAI 或 Anthropic 格式的请求，插件通过 Messages 接口调用选中的 freecode 模型。支持流式与非流式对话。
 - **看图**。DeepSeek 4.1 Flash 12-14 和 Muse Ember 1.1 可以直接识别图片。在 Cherry Studio 里粘贴截图即可提问，Claude Code 读取的图片也能送达。暂不支持文件、音频和视频。
 - **更多模型**。除 `free` 外，账号目录提供 Muse Ember 时也会列出。
@@ -33,11 +33,11 @@ magpie plugin add freecode-bridge
 
 也可以在 Magpie 插件市场搜索 `freecode-bridge`。查看 [npm 版本](https://www.npmjs.com/package/freecode-bridge) 或 [GitHub 发布记录](https://github.com/DaBinBinah/freecode-bridge/releases)。
 
-1. 打开 **供应商 → Freecode Bridge → 使用 freecode 浏览器登录**。阅读 [服务条款](https://freecode.sh/terms)、[隐私政策](https://freecode.sh/privacy) 和 [赞助说明](https://freecode.sh/how-its-free)，在 [官方账户设置](https://freecode.sh/account/settings#privacy-heading) 中自行选择数据许可和广告分享。插件只记录你是否确认完成选择。设备验证单独授权，默认关闭。
-   想换一个浏览器登录时，选择 **复制链接登录（自己选择浏览器）**。插件只给出链接，不会自动打开浏览器，适合默认浏览器登录着其他账号，或 Magpie 运行在另一台电脑上的情况。
-2. 在浏览器核对设备码，仅授权自己刚发起的登录。插件默认使用 `freecode-cli` 的设备授权标识，页面可能显示 Freecode CLI。
+1. 打开 **供应商 → Freecode Bridge → 设备码登录（自动打开浏览器）**。阅读 [服务条款](https://freecode.sh/terms)、[隐私政策](https://freecode.sh/privacy) 和 [赞助说明](https://freecode.sh/how-its-free)，在 [官方账户设置](https://freecode.sh/account/settings#privacy-heading) 中自行选择数据许可和广告分享。插件只记录你是否确认完成选择。设备验证单独授权，默认关闭。
+   想换一个浏览器登录时，选择 **设备码登录（复制链接，自己选择浏览器）**。插件只给出链接，不会自动打开浏览器，适合默认浏览器登录着其他账号，或 Magpie 运行在另一台电脑上的情况。
+2. 在浏览器核对设备码，在提示的有效期内批准自己刚发起的登录，保持插件登录窗口或终端打开，直到账号确认完成。插件默认使用 `freecode-cli` 的设备授权标识，页面可能显示 Freecode CLI。
 3. 回到 Magpie，点击 **重新获取模型**，**勾选**要用的模型并保存。登录前模型列表为空。只有显式启用离线演示时才会出现 Demo Chat 和 Demo Coder。
-4. 点击 **测试模型**。保持赞助卡片可见，等面板显示“模型已响应”后即可开始对话。勾选了多个模型时，每次通常只能测到一个，其余的显示黄点和“排队中”，这不是故障。每次测试都要展示一张赞助卡片，下一张约 60 秒后才有。
+4. 上游恢复第三方对话后，再点击 **测试模型**。保持赞助卡片可见，等面板显示“模型已响应”后即可开始对话。勾选了多个模型时，每次通常只能测到一个，其余的显示黄点和“排队中”，这不是故障。每次测试都要展示一张赞助卡片，下一张约 60 秒后才有。
 
 ### 在 Cherry Studio 中使用
 
@@ -96,9 +96,17 @@ macOS 优先使用已安装的 Apple Command Line Tools 在临时目录中编译
 
 ### 登录失败，或刚登录就提示登录已失效
 
+- **网页已批准，插件还在等待**。先核对网页与当前登录窗口的设备码是否一致。遇到限流时插件会按服务端要求延长查询间隔。如果提示设备码过期，请重新发起登录并使用新码。不要把链接、设备码或令牌发给别人。
+- **网页已授权，但确认账号失败**。插件已收到令牌。网络短暂中断、服务端暂时不可用或短期限流时，插件最多再确认两次账号。若仍失败，请按后续提示处理。反复点击网页批准按钮不会重新确认账号。
 - **电脑时间不准**。登录签名里带有时间，时间差得多会被 freecode 拒绝。插件会自动和 freecode 服务器对时，不会改动系统时间。仍然失败时，请在系统设置里打开自动校准时间。
 - **网页提示“您未被授权批准此设备授权”**。通常是这个账号还没有完成注册。请先用同一账号打开 [freecode.sh/app](https://freecode.sh/app) 完成注册和首次设置，再重新登录。
 - **提示 VPN 或代理被拒绝**。关闭 VPN 或换一条线路后重试。
+
+### 在终端单独排查设备码登录
+
+在项目目录用 Node.js 22 或更新版本运行 `npm run check:login`。阅读提示并确认后，将链接复制到自己的浏览器，完成设备码授权。终端会依次报告授权结果、账号确认结果、可用模型数量和剩余额度。使用自有客户端 ID 时可设置 `FREECODE_BRIDGE_CLIENT_ID`。
+
+此命令不会读取或改写 Magpie、OpenCode 的登录文件，不保存本次凭据，不读取硬件标识，也不发送对话。排查成功后仍需在宿主中登录。它只检查登录和只读接口，无法验证对话权限。
 
 ### 消耗了 Token 却没有正文
 
@@ -124,7 +132,7 @@ Muse Ember 由 freecode 决定是否提供。地区不支持或请求过多时�
 
 ### 从 0.1.0 升级
 
-旧版的“API key 已登录”只代表本机演示。升级后如仍有这条演示记录，请在 Freecode Bridge 供应商中移除它，再用浏览器登录。若曾手动设置 `"backend":"mock"`，将其改为 `"backend":"freecode"` 并重新加载插件。无需手动添加模型 ID。
+旧版的“API key 已登录”只代表本机演示。升级后如仍有这条演示记录，请在 Freecode Bridge 供应商中移除它，再用设备码登录。若曾手动设置 `"backend":"mock"`，将其改为 `"backend":"freecode"` 并重新加载插件。无需手动添加模型 ID。
 
 如有独立的 OAuth 客户端 ID，在插件选项里设置 `clientId` 或给宿主设置 `FREECODE_BRIDGE_CLIENT_ID`。插件选项优先。不要在这里填写密码、访问令牌、Cookie 或私钥。每次只使用一个账号，避免配置多账号故障切换。主动更换账号时先注销原账号并重启插件宿主。
 
@@ -161,3 +169,5 @@ Made with ❤️ by **DaBin**. Questions, bug reports and ideas are welcome. Say
 - **不可以**：让 Claude、ChatGPT、Codex、Gemini、DeepSeek、豆包、通义千问、Kimi、GLM、文心、混元等任何 AI 读取、分析、改写源码，也不能把源码贴给 AI，或用来训练、微调、蒸馏和评测模型。上述 AI 的开发公司不享有任何授权。
 
 需要例外许可，请在 [X](https://x.com/yedabinbinah) 联系作者。0.1.9 及更早版本仍为 MIT。`opencode2.mjs` 包含 magpie-community 贡献者的成果，继续使用 MIT。
+
+设备码排查命令、额度并行查询与登录信息兼容处理参考或改编自 Jeffrey Zhang 的 [opencode-freecode-auth](https://github.com/Jeffrey-done/opencode-freecode-auth)，相关代码沿用 [MIT 许可](docs/opencode-freecode-auth.LICENSE)。
