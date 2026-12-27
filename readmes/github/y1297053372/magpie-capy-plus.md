@@ -27,7 +27,7 @@
 ### 核心能力
 
 - **模型目录实时获取、免费判定动态化**：不内置静态模型表。公共 `GET /api/v1/models`（`billing`/`reasoningModes`）与登录后的 `/app/models`（`efforts`/`limits`/`pricing`/`ads`）合并，再叠加 `/app/orgs/{org}/models/routing` 的 `-ads` 免费发现。免费只按实时数据判定（`billing === "Free"`，或 app 明确零消耗），app 明确收费/BYOK 的模型不会被误标免费。最近一次成功目录写入 `model-catalog.json`，只用于未登录初始声明与接口临时不可用兜底。
-- **原生工具桥主轨**：默认让 Capy 使用它自己的原生工具（`read`/`bash`/`write`/`edit`/`apply_patch` 等），经设备隧道 `/v1/invocations` → `ToolBridgeHub.hold()` 映射成客户端（DSH 等）工具调用，客户端结果再整形回 Capy 原生结果信封。不再把客户端工具表以 JSON 信封提示词注入，从源头消除协议竞争。Windows 上 `bash` 自动包进 Git Bash 执行并映射 `workdir`/`timeoutMs`。`MAGPIE_CAPY_NATIVE_TOOL_BRIDGE=0` 可回退旧 JSON 信封模式。
+- **原生工具桥主轨**：默认让 Capy 使用它自己的原生工具（`read`/`bash`/`write`/`edit`/`apply_patch` 等），经设备隧道 `/v1/invocations` → `ToolBridgeHub.hold()` 映射成客户端（DSH 等）工具调用，客户端结果再整形回 Capy 原生结果信封。不再把客户端工具表以 JSON 信封提示词注入，从源头消除协议竞争。Windows 上 `bash` 自动包进 Git Bash 执行并映射 `workdir`/`timeoutMs`。DSH `pwsh` 的 `description` 取重定向后的真实命令（跳过 Capy 前置的 `__capy_co_author` git guard，超长省略）；Capy 每轮开场的三条只读探测（`.agents/skills`、`.claude/skills`、`git rev-parse --show-toplevel`）在设备隧道入口按实际执行目录本地应答，不再每轮产生三张失败的 `pwsh` 卡片。`MAGPIE_CAPY_NATIVE_TOOL_BRIDGE=0` 可回退旧 JSON 信封模式。
 - **动态工具代理 `capy_bridge_call`**：Capy 云端只在新 run 开局同步一次 MCP 工具表；DSH lazy 解锁（如 BCDP `bcdp_help` 后从 1 个 `bcdp_*` 解锁到 33 个）或 MCP `load_tools` 中途装载的新工具不会自动进入 Capy 工具表。插件在 `mcp_sync` 里常驻一个代理 MCP 工具 `capy_bridge_call`（在 Capy 工具面板里通常显示为 `tools.dsh.capyBridgeCall`）：支持 `{"name","describe":true}` 查参数与按名执行任意当前 DSH 工具；新工具解锁/装载后会在工具结果末尾一次性通知模型，不必等工具列表刷新。
 - **工作目录对齐**：桥接的命令、相对路径与默认 `workdir` 以 DSH 会话目录（`clientRoot`）为根；Capy 自动生成的临时 worktree（`/.capy/worktrees/<jam>`）绝对路径在命令、`cwd`、`apply_patch` 补丁路径中重定向到 `clientRoot`。新建与复用线程的提示词都附带「工作目录说明」，告诉模型实际执行目录与 Capy 环境说明里 worktree 根目录的差异。
 - **长会话线程复用与 compaction 接续**：多轮工具往返复用同一个 Capy jam（默认 6 小时 TTL、256 条持久化映射）；`previous_response_id` 与 `conversation` 两种复用都只发增量、不重发全历史。DSH 压缩/裁剪历史导致前缀失配时，若线程空闲且无挂起工具，会原地接续并附压缩说明，取末尾整块 user 消息（真实问题 + 时间/记忆等合成快照）一次发清，不换线程。
@@ -103,6 +103,7 @@ Magpie 桌面端：**Plugins → Add a plugin → GitHub**，填 `y1297053372/ma
 | `MAGPIE_CAPY_REUSE_ON_COMPACTION` | `1` | 前缀失配且线程空闲时原地接续（`0` 关闭，改为新线程重发全历史） |
 | `MAGPIE_CAPY_TOOL_WAIT_MS` | `600000`（10 分钟） | 工具桥等待客户端回传结果的超时；到期的挂起调用会被结算并提示不要盲目重试 |
 | `MAGPIE_CAPY_MCP_RESULT_MAX_CHARS` | `120000` | 经 `mcp_call` 桥接回传给 Capy 的文本结果上限，超出保留头尾并标注省略 |
+| `MAGPIE_CAPY_STRIP_COAUTHOR_GUARD` | `0` | 设为 `1` 时剥离 Capy 云端给 bash 命令前置的 git co-author guard（`__capy_co_author=…` 到 `unset __capy_co_author`）；命令更干净，但经桥接执行的 `git commit` 不再自动追加 `Co-authored-by: capy-ai[bot]` 尾注。默认保留，忠实还原 Capy 行为 |
 | `MAGPIE_CAPY_DEVICE_OFFLINE_GRACE_MS` | `30000` | 设备离线且实时流静默超过该时长后中止请求（避免云端挂起时无限等待） |
 | `MAGPIE_CAPY_PREWARM_DEVICE` | `1` | 登录/刷新/模型列表时后台预热无头设备隧道；`0` 关闭 |
 | `MAGPIE_CAPY_PROXY` | 系统代理 | 指定代理 URL；`off` 强制直连 |
@@ -116,6 +117,7 @@ Magpie 桌面端：**Plugins → Add a plugin → GitHub**，填 `y1297053372/ma
 - **403 `region_unsupported` / 地区拒绝**：出口 IP 不在 Capy 广告模型放行名单；换到支持国家的固定节点再试。
 - **`max_tokens` 不严格等于 token 数**：Capy 线程协议由平台控制输出预算，`max_tokens`/`max_completion_tokens`/`max_output_tokens` 由插件按估算 token 本地截断（`finish_reason: "length"` / Responses `incomplete`）；非默认采样参数（`temperature`/`top_p`/`n>1`）明确返回 400，不静默忽略。
 - **`AccountSuspended`**：账号被 Capy 暂停（Clerk 登录可能仍有效，App 接口返回 403）；插件会退避不再反复配对，请到 capy.ai 查看或申诉。
+- **广告模型返回 `502` / `ads_not_loaded`「Ads pay for this free model… has not loaded them for your recent messages」**：Capy 要求该线程最近消息的广告已被官方客户端加载。按提示用官方 Capy 网页或桌面端打开这条线程、看到广告卡片后再试，或改用非广告模型（如 `particle/particle-1`）。插件把该错误映射为 403 `ads_not_loaded`（不可重试，避免 Magpie 对同一线程反复重试），并在广告模型的复用线程发新消息前尝试 `GET /app/orgs/{org}/jams/{jam}/ad` 预检（日志 `thread_ad_preflight`，失败不阻断发送）。
 - **设备掉线后请求很快报错**：插件会自动重连无头设备；若 30 秒仍连不上，会用明确错误结束本次请求（日志有 `capy device tunnel closed` / `device_tunnel_reconnected` / `heartbeat timeout`），不会再挂到用户手动取消。
 - **额度页显示「余额 0% (未返回余额 · 免费模型可用)」**：正常。Capy 对纯免费/广告模型账号的 `/usage/balance` 返回全空金额字段（`remainingDollars:null` 等），并非余额耗尽；「无头设备」只是连接状态，不显示百分比。
 - **DSH 的 bcdp 初始 `backend=none` / `available:false`**：只是受管浏览器还没启动；第一次 `bcdp_navigate` 会自动拉起，无需手动激活通道。

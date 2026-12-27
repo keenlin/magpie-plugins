@@ -86,9 +86,15 @@ magpie provider set freecode routing=rotate  # 每条消息轮换
 ```sh
 magpie quota freecode
 # freecode · 今日免费额度 0% ↻22h  restart tomorrow 20:56
+#          Gemini Helium 额度 8% ↻7d  restart next Sunday 15:39
 ```
 
-读的就是桌面端 Usage 页那条「今日免费额度」。多账号会分别显示各自的额度，某个账号过期只刷新它自己。
+freecode 记的是**两个独立的池**，这里两条都读：
+
+- **今日免费额度** —— `/api/workspace/usage` 里的工作区日额度，`free`（DeepSeek）走这个池，每天重置。
+- **Gemini Helium 额度** —— 只出现在 `/api/workspace/funded-models` 的 `promotion` 字段里，是推广模型自己的一周额度，按周重置。以前只读前一个接口，所以 Usage 页上只看得到 DeepSeek 那条。
+
+第二条请求失败不影响第一条：拿不到推广额度就只少一行，日额度照常显示。多账号会分别显示各自的额度，某个账号过期只刷新它自己。
 
 ## 常见问题
 
