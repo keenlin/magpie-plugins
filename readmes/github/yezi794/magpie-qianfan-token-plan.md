@@ -1,4 +1,4 @@
-# magpie-qianfan-token-plan
+# @yezi794/magpie-qianfan-token-plan
 
 非官方 [Magpie](https://usemagpie.ai) / OpenCode 供应商插件：**百度千帆 Token Plan（个人版）**。  
 Unofficial Magpie / OpenCode provider plugin for **Baidu Qianfan Token Plan (personal edition)**.
@@ -39,20 +39,20 @@ Magpie 可以把 OpenAI 兼容的千帆直接当自定义供应商接进来，�
 
 ### Magpie 应用内
 
-1. 打开 **插件 → 添加插件**，填入 `magpie-qianfan-token-plan`（npm 已发布时）或 `github:yezi794/magpie-qianfan-token-plan`，或直接填本文件夹路径；
+1. 打开 **插件 → 添加插件**，填入 `@yezi794/magpie-qianfan-token-plan`（npm 已发布时）或 `github:yezi794/magpie-qianfan-token-plan`，或直接填本文件夹路径；
 2. 打开 **插件 → 已安装**，找到「百度千帆 Token Plan」，在供应商那一行点 **登录**；
 3. 选择登录方式并粘贴内容（见下一节）。
 
 ### 命令行
 
 ```bash
-magpie plugin add magpie-qianfan-token-plan        # npm 包（或 github:yezi794/magpie-qianfan-token-plan / 本地文件夹路径）
+magpie plugin add @yezi794/magpie-qianfan-token-plan   # npm 包（或 github:yezi794/magpie-qianfan-token-plan / 本地文件夹路径）
 magpie plugin login qianfan-token-plan             # 会列出登录方式，按提示输入 1 或 2
 magpie accounts                                    # 看余额卡片
 magpie provider test qianfan-token-plan-plugin glm-5.1   # 端到端测一条消息
 ```
 
-> 也可以通过插件详情页分享链接安装：`https://usemagpie.ai/p/magpie-qianfan-token-plan`（发布 npm 后生效）。
+> 也可以通过插件详情页分享链接安装：`https://usemagpie.ai/p/@yezi794/magpie-qianfan-token-plan`（发布 npm 后生效）。
 
 ### OpenCode
 
@@ -235,4 +235,4 @@ A：Key 失效或换了套餐。重新用控制台 Cookie 登录一次（会自�
 
 ## English (brief)
 
-`magpie-qianfan-token-plan` is an unofficial Magpie / OpenCode provider plugin for Baidu Qianfan **Token Plan (personal)**. Sign in by pasting your `console.bce.baidu.com` cookie: the plugin calls the console `resource` API to validate the session, pick up the plan's dedicated API key, and build a credit balance card (`plan`, `until`, `renew`, `balance`, one `套餐余量` window with `used/limit` credits and reset time). An API-key-only sign-in unlocks the live OpenAI-compatible model list and chat without the balance card. The console session cookie lives ~30 minutes; after it expires, model calls keep working on the saved key and the card honestly reports that a fresh cookie is needed (no auto-renew, no password storage, no telemetry). No credentials are shipped in this repository; every user signs in with their own account. MIT licensed, not affiliated with Baidu, Qianfan, Magpie or OpenCode.
+`@yezi794/magpie-qianfan-token-plan` is an unofficial Magpie / OpenCode provider plugin for Baidu Qianfan **Token Plan (personal)**. Sign in by pasting your `console.bce.baidu.com` cookie: the plugin calls the console `resource` API to validate the session, pick up the plan's dedicated API key, and build a credit balance card (`plan`, `until`, `renew`, `balance`, one `套餐余量` window with `used/limit` credits and reset time). An API-key-only sign-in unlocks the live OpenAI-compatible model list and chat without the balance card. The console session cookie lives ~30 minutes; after it expires, model calls keep working on the saved key and the card honestly reports that a fresh cookie is needed (no auto-renew, no password storage, no telemetry). No credentials are shipped in this repository; every user signs in with their own account. MIT licensed, not affiliated with Baidu, Qianfan, Magpie or OpenCode.

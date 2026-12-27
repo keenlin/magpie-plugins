@@ -2,7 +2,7 @@
 
 把 [Capy AI](https://capy.ai)（capy.ai）的模型——尤其是广告赞助的免费 **DeepSeek V4.1 Flash 1214 (`1214-ads`)** 等模型——接入 [Magpie](https://usemagpie.ai) 本地网关，供 DSH、Claude Code、Codex、OpenCode 等支持 OpenAI 兼容接口的 Agent 使用，并支持连续调用客户端本地工具执行命令。
 
-`magpie-capy-plus` 是一个 Magpie provider 插件（显示名「豚桥 CapyBridge 社区版」，provider id 为 `capy`），DSH 优先优化，也可经 Magpie 网关供其他 OpenAI 兼容客户端使用。它提供三种登录方式、无头设备隧道、realtime WebSocket 与公共 SSE 兜底、多轮会话线程复用、图片/PDF 附件，以及面向长工具链稳定性与上下文用量精度的增强实现。
+`magpie-capy-plus` 是一个 Magpie provider 插件（插件名「CapyBridge」，供应商卡片显示名「Capy」，provider id 为 `capy`，图标使用 Capy 桌面端原生图标），DSH 优先优化，也可经 Magpie 网关供其他 OpenAI 兼容客户端使用。它提供三种登录方式、无头设备隧道、realtime WebSocket 与公共 SSE 兜底、多轮会话线程复用、图片/PDF 附件，以及面向长工具链稳定性与上下文用量精度的增强实现。
 
 > **本项目不是 Capy 或 Magpie 官方插件。** 基于 [wengchengjian/magpie-capy-desktop](https://github.com/wengchengjian/magpie-capy-desktop)（MIT，`0.3.18`）二次开发，早期协议参考 [baiz329/magpie-capy-server](https://github.com/baiz329/magpie-capy-server)（MIT）等社区实现，详见 [NOTICE.md](./NOTICE.md) 与文末「参考源」。
 
@@ -65,7 +65,7 @@ Magpie 桌面端：**Plugins → Add a plugin → GitHub**，填入 `y1297053372
 
 ## 登录与快速上手
 
-1. **登录 Capy**：在 Magpie「供应商」卡片找到 `豚桥 CapyBridge 社区版`，选一种方式登录（本机客户端导入仅限 Windows；服务器用 Cookie 方式），或运行：
+1. **登录 Capy**：在 Magpie「供应商」卡片找到 `Capy`，选一种方式登录（本机客户端导入仅限 Windows；服务器用 Cookie 方式），或运行：
    ```bash
    magpie plugin login capy
    ```
