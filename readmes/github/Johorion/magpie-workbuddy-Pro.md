@@ -2,6 +2,8 @@
 
 安装：`magpie plugin add github:Johorion/magpie-workbuddy-Pro`
 
+国内版非 API Key 请求（chat、`/v3/config`、billing meter、speech）会自动注入腾讯图灵盾 `X-Device-Token`；国际版与 API Key 跳过，找不到 WorkBuddy 5.13+ 的 Turing SDK 时自动降级为原行为，设置 `WORKBUDDY_DEVICE_TOKEN=off` 可关闭注入。
+
 一个包两个供应商：`workbuddy` = 国内版（copilot.tencent.com，5.12.3），`workbuddy-ai` = 国际版（www.workbuddy.ai，5.12.4）。登录方式：浏览器 / 桌面 / API Key；含登录续期、每装机设备身份、X-Trace-ID、qimei36 与请求节流。
 
 国际版（www.workbuddy.ai / 5.12.4，CLI 2.181.0）。登录方式与社区版一致（浏览器 / 桌面 / API Key），含 access token 到期自动续期（POST /v2/plugin/auth/token/refresh）。
@@ -262,11 +264,12 @@ Each chat carries WorkBuddy's headers:
   `X-Agent-Intent`, as the CLI's does; the model list, usage and speech go
   without `X-Private-Data` too.
 
-Not sent: `X-Device-Token`, which the desktop app gets from Tencent's
-native device SDK before each prompt, a `traceparent`, which the CLI
-adds only while its server-side tracing is on, and `X-Wb-Uid`, which the
-client sends on its WebFetch and knowledge-search calls only, never on a
-chat.
+`X-Device-Token` goes only on the domestic build's non-API-key requests
+(when its Turing Shield SDK can mint one; see above); WorkBuddy AI and
+API-key sessions send none. Not sent either: a `traceparent`, which the
+CLI adds only while its server-side tracing is on, and `X-Wb-Uid`, which
+the client sends on its WebFetch and knowledge-search calls only, never
+on a chat.
 
 A WorkBuddy AI chat also carries, in its body, the `extra_vars` its own
 client sends (#691): `initiator: "user"` and `growthEvent`, a JSON string

@@ -134,6 +134,8 @@ node test/translate.test.mjs   # 翻译层 / DPoP / 指纹单测
 
 ## 更新记录
 
+- v0.1.8（2026-12-28）：修复 rc.2043 新门 `desktop_client_required`——服务端现在要求推理走桌面端 resumable + inference-progress 协议，且 `x-freecode-conversation` 须为 `ses_freecode_chat_<32hex>` 格式（普通 UUID 会被拒）；响应为信封行格式（queued/status 行 + SSE 正文），插件已拆包。桌面版头升 rc.2043。
+
 - v0.1.7（2026-12-28）：修复输入 token 统计恒为 0——上游 `message_start` 的 usage 恒为 0，真实输入只在 `message_delta.usage` 里补报；现从所有事件帧捕获 usage 并计入缓存读写，magpie 的 usage 记录能拿到真实 in/out。新增每日用量统计：按本地日期累计输入/输出/请求数（分模型）落盘 `~/.config/magpie/freecode-usage-stats.json`，`usage()` 附带今日汇总 `today`。
 
 - v0.1.6（2026-12-28）：学习同类插件（nircikt/magpie-freecode、DaBinBinah/freecode-bridge、xpse001/freecode-proxy）的公开做法：① 版本门自愈——遇 409 `client_update_required` / 403 `desktop_client_required` 自动从官方 release channel 拉最新桌面版号并重试；桌面版头升 rc.2042。② 401 会话恢复——自动续期重发一次，续期单飞防重复消耗 refresh token。③ 账号 turn 名额登记/续期/归还，与桌面端一致。④ 重试扩到 529 overloaded / 503，认 retry-after 头，额度耗尽不重试。⑤ 本地并发队列（2 路排队）。⑥ funded-models 模型目录发现，新模型自动出现。⑦ 额度 ≥90% 预警。
