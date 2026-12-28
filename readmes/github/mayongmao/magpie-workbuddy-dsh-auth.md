@@ -54,3 +54,27 @@ node --test tests/*.test.mjs
 测试使用模拟的 Magpie `client.auth`、模拟 fetch 和本地社区插件；不会调用真实 WorkBuddy 接口，也不会修改真实 `plugin-auth.json`。
 
 集成测试默认从 `C:/Users/<user>/.config/magpie/plugins/node_modules/@magpie-community/opencode-workbuddy-auth` 加载社区插件；若路径不同，可设置环境变量 `MAGPIE_COMMUNITY_WORKBUDDY_AUTH` 指向真实安装目录。
+
+## 致谢
+
+本插件的 token 续期与失效判定策略借鉴自 [dingminhua/dsh-connect-workbuddy](https://github.com/dingminhua/dsh-connect-workbuddy)（作者 [@dingminhua](https://github.com/dingminhua)）。该项目的自适应续期窗口、账户锁内重读、刷新后补保存和 401 判错思路，是本文「策略」一节的基础。`dsh-connect-workbuddy` 以 MIT 许可开源，感谢作者的无私分享。
+
+同时感谢社区插件 [@magpie-community/opencode-workbuddy-auth](https://github.com/magpie-community/plugins) 提供 WorkBuddy 登录、模型列表、积分、签到、语音等能力；本插件只是在其之上包装续期逻辑，并不修改社区源码。
+
+## 免责声明
+
+- 本插件为第三方非官方项目，与 WorkBuddy / CodeBuddy 官方及其关联公司无关，也未获得其认可或授权。
+- 本插件仅修改本地 Magpie 中的 token 续期与失效判定逻辑，不修改、不破解 WorkBuddy 服务端，也不提供任何绕过风控或账号限制的能力。
+- 使用非官方插件、多账号池或第三方客户端接入 WorkBuddy 服务，可能违反其用户协议并导致账号被限制或封禁。是否使用及使用后果由使用者自行承担。
+- 本插件按「现状」提供，不保证可用性、准确性或不会触发账号风控；作者不对因使用本插件造成的账号异常、数据丢失或其他损失负责。
+- 使用前请自行确认你拥有所管理账号的合法授权，并自行备份 `plugin-auth.json` 等凭据文件。
+
+## 开源许可
+
+本项目以 [MIT License](./LICENSE) 开源，Copyright (c) 2026 mayongmao。
+
+- 本仓库代码：MIT。
+- 社区插件 `@magpie-community/opencode-workbuddy-auth`：遵循其自身许可。
+- 借鉴来源 `dsh-connect-workbuddy`：MIT，Copyright 归其作者所有。
+
+使用、复制、修改或分发本项目时，请保留 LICENSE 中的版权与许可声明，并遵守上述第三方项目的许可条款。

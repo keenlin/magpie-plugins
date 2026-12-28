@@ -37,7 +37,7 @@
 ---
 
 > [!IMPORTANT]
-> **Upstream attribution:** Built as a minimal fork of [`@magpie-community/opencode-workbuddy-auth@0.2.91`](https://github.com/magpie-community/plugins) (MIT) with **only 4 outbound hook sites** in `index.mjs`. No Tencent binaries, credentials, or precompiled `.node` artifacts are distributed here — `scripts/setup-shim.sh` symlinks your own locally installed `/Applications/WorkBuddy.app`.
+> **Upstream attribution:** Built as a minimal fork of [`@magpie-community/opencode-workbuddy-auth@0.2.92`](https://github.com/magpie-community/plugins) (MIT) with **only 4 outbound hook sites** in `index.mjs`. No Tencent binaries, credentials, or precompiled `.node` artifacts are distributed here — `scripts/setup-shim.sh` symlinks your own locally installed `/Applications/WorkBuddy.app`.
 
 ## Why this plugin
 
