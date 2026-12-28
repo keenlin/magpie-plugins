@@ -48,9 +48,9 @@
       <img src=".github/assets/showcase-magpie-ui.png" alt="Magpie plugin mount status and macOS live Turing Shield self-test" width="100%" />
     </td>
     <td width="42%">
-      <h3>One-command macOS native shim</h3>
-      <p>Compiles a 28-line CoreFoundation <code>CFRunLoopRunInMode</code> N-API pump locally on your Mac and links your own <code>WorkBuddy.app</code> SDK without redistributing proprietary binaries.</p>
-      <p><strong>Verified on macOS arm64:</strong> ~300 ms cold token mint, 0 ms warm 4-minute cache hit, strict <code>workbuddy-ai</code> bypass, and 168/168 <code>HTTP 200</code> continuous requests after isolating expired cold accounts.</p>
+      <h3>One-command macOS local bridge</h3>
+      <p>Compiles a small CoreFoundation <code>CFRunLoopRunInMode</code> N-API pump locally on your Mac and links your own <code>WorkBuddy.app</code> SDK without redistributing proprietary binaries.</p>
+      <p><strong>19-hour DSH high-load run on macOS arm64 (4 CN accounts):</strong> <strong>1.02B tokens</strong> (98.5% KV Cache hit), <strong>3,314 / 3,334 <code>HTTP 200</code></strong> (99.4%, <strong>0</strong> <code>401</code>/<code>12153</code> sign-in drops), seamless rollover from 500 base credits into Extra credits, and overnight auto check-in (+100 credits/account) verified.</p>
     </td>
   </tr>
 </table>
@@ -76,7 +76,7 @@ Recent domestic WorkBuddy (`workbuddy`) sign-in drops (`401` / `12153: refresh t
 
 | Feature | Behavior |
 |---|---|
-| **Real `X-Device-Token` on CN** | Minted via a 28-line CoreFoundation `CFRunLoopRunInMode` N-API pump (`shim/cfpump.c`) inside a short-lived Node child process |
+| **Real `X-Device-Token` on CN** | Minted via a minimal CoreFoundation `CFRunLoopRunInMode` N-API pump (`shim/cfpump.c`) inside a short-lived Node child process |
 | **4 surgical hooks** | Attached only on `workbuddy` (`meterAsked`, `/v3/config`, `speech`, `chat`), stripping mutually exclusive `X-Machine-ID` / `X-Session-ID` |
 | **Strict `workbuddy-ai` exemption** | International `workbuddy-ai` and API-key sessions are never touched; non-`domestic` SDK variants fail closed |
 | **Fast & resilient caching** | 4-minute active cache (5-minute hard expiry), single-flight deduplication, 15s watchdog, and `MAGPIE_WORKBUDDY_DEVICE_TOKEN=0` kill-switch |
