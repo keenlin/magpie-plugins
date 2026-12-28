@@ -134,6 +134,12 @@ node test/translate.test.mjs   # 翻译层 / DPoP / 指纹单测
 
 ## 更新记录
 
+- v0.1.13（2026-12-29）：hollow 审查 P1/P2 全修。取消可中断限速退避、abort 不再报 502、renew/release 串行化；refresh 结果保留 60 秒供迟到 401 复用、清旧 refreshToken 字段；限速重试独立计数、Retry-After 支持 HTTP-date、等待超 60 秒不提前重试；SSE 解析支持 CRLF 与多行 data；chunk id/created 每轮稳定、未知工具索引不串线、初始 tool input 带上；tool_choice none 不发工具、thinking budget 严格小于 max_tokens、未知模型不静默降级；登录回调 state 不匹配忽略、超时关监听、设备轮询 slow_down 加间隔；用量统计 tmp 唯一名。去掉重复的 SSE 注释保活，只留 reasoning 心跳。
+
+- v0.1.12（2026-12-29）：修复 rc.2045 新门——带 resumable 头被服务端以 Invalid resumable attempt payload 拒绝，对话发出去一直不回复；改为只带 inference-progress + attention 头实测直通。另采纳 hollow 审查 P0：流异常/取消也归还并发槽（不再挂 flush）、无 message_stop 的提前 EOF 不再假成功、信封迟到错误改 type:error 格式可被识别。桌面版本头升 rc.2045。
+
+- v0.1.11（2026-12-29）：断连重试。还没输出正文就 ECONNRESET 等断连时直接抛错让客户端整轮重试，不再把错误塞进正文伪装正常回复；已输出一半才断仍报错收尾。
+
 - v0.1.10（2026-12-28）：思考心跳。服务端思考期不下发事件、界面像卡死；空闲超 15 秒插件发一条 reasoning 心跳（首条带已等待秒数、之后每 15 秒一个点），magpie 请求字节数与思考区都会动，能看出还活着。
 
 - v0.1.9（2026-12-28）：流式保活。服务端排队（queued）与思考期不下发任何事件，长上下文思考可达数分钟，客户端 idle timeout（如 pi-ai 600s）会掐断并反复重试。插件现在排队超 25 秒先返回流式响应、空闲每 15–20 秒发 SSE 注释保活，内层错误转 SSE error 事件。
