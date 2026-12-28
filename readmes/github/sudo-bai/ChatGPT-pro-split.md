@@ -32,11 +32,12 @@ magpie plugin list
 ### 2. 在面板中绑定
 
 1. 在「网关 → 网关 Key」准备至少两把普通 Key。创建、轮换和停用都使用 Magpie 自己的页面。
-2. 在插件面板选择一个 Codex 账号。
-3. 分别选择 Key A 和 Key B，点击「开启五五分账」。
-4. 插件会读取一次周额度，成功后自动创建本地账本。这个过程不发起模型请求。
+2. 选择一个 ChatGPT Pro 账号。已知的其他套餐会显示为灰色，无法选择。账号列表没有等级时，面板显示「待核验」。
+3. 分别选择 Key A 和 Key B，点击「开启五五分账」。只有 Magpie 返回的对应账号额度卡明确标记为 Pro 且具有有效的七天周窗口时，才会建账。首次打开只读取列表，绑定过程不发起模型请求。
 
-首次打开只显示列表，不会写账本，也不会产生额度刷新。没有唯一的七天周窗口、账号被暂停或额度读数过期时，绑定会失败并保持未初始化状态。
+**额度切分开关** 位于面板顶部。首次绑定成功后开启。关闭时，切分入口对两把 Key 的新请求和排队请求返回 `403 split_disabled`。已经发出的请求会继续完成并结算。暂停状态、绑定和用量保存在本机账本中，重启、刷新或换 Key 都不会解除暂停。重新开启需要核验新的 Pro 周额度读数，受 Magpie 刷新间隔影响，可能需要约 30 秒。核验失败会保持暂停。
+
+每次转发前都会复查订阅。账号列表明确显示其他套餐，或额度卡未能确认 Pro 时，插件停止转发。套餐变化的检测时间取决于 Magpie 的额度缓存。开关只控制插件入口，不修改 Magpie 原网关、账号或 Key 的启用状态。
 
 ### 3. 设置两个客户端
 
@@ -112,8 +113,11 @@ magpie plugin options github:sudo-bai/ChatGPT-pro-split '{"port":33489}'
 | `upstream_rejected` | Magpie 拒绝、响应格式异常、或上游另有 429。检查本机 Magpie 状态。已开始的 SSE 可能在 HTTP 200 内出现失败事件 |
 | `401 invalid_api_key` | 检查 Key 是否已停用或已轮换。丢失时只轮换对应的一把 |
 | `400 invalid_request`、`404 not_found`、`413 body_too_large`、`415 unsupported_media_type` | 检查模型、路径、参数、大小与 Content-Type。不支持自定义查询参数 |
+| `403 pro_required` | 当前套餐不符合要求。请在 Magpie 检查已选账号的订阅等级 |
+| `503 plan_unavailable` | 额度卡未提供可确认的套餐，等待 Magpie 刷新后再试 |
+| `403 split_disabled` | 切分已暂停。在插件面板顶部重新开启 |
 | `403 forbidden` | 仅支持本机 Host。使用本机原生客户端，确认地址与端口匹配 |
-| `busy`、`pending_quota`、`no_reading` | 等上一笔请求和额度刷新完成，再用 `status` 或 `sync` 查账 |
+| `busy`、`pending_quota`、`no_reading` | 等上一笔请求和额度刷新完成，再到插件面板刷新账本 |
 | `not_initialized` | 在 Magpie 插件侧栏完成首次绑定 |
 | `bindings_changed` | 刷新面板，确认没有其他人同时修改绑定 |
 | `key_list_unavailable` | 检查 Magpie 版本、宿主路径和网关 Key 列表 |
