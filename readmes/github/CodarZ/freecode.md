@@ -116,7 +116,7 @@ freecode/
 │   │   ├── headers.ts       会话亲和头
 │   │   └── import.ts        文件批量导入
 │   └── extensions/index.ts  扩展点注册表（预留位）
-├── tests/                   离线单测（41 项）+ 实机冒烟
+├── tests/                   离线单测（42 项）+ 实机冒烟
 └── docs/
     ├── PROTOCOL.md          协议取证与实现对照
     └── EXTENDING.md         扩展位与升级指南
@@ -131,6 +131,8 @@ freecode/
   不会。每个账号有独立 `deviceSalt`，派生出的机器码 / UUID / hostname / 安装号各不相同。
 - **提示 `client_update_required`（409）？**
   上游提高了桌面端最低版本，更新 `src/constants.ts` 的 `CLIENT_VERSION` 即可（来源 `releases.freecode.sh`）。
+- **提示 `desktop_client_required`（403）？**
+  上游推理端点要求 `User-Agent` 为桌面端内嵌 OpenCode 引擎标识（当前 `opencode/latest/2.5.1/cli`）且携带有效会话头；插件已自动处理。若桌面端更新后再次出现，按 `rc.json` 的 `version` / `engineVersion` 同步 `CLIENT_VERSION` 与 `ENGINE_VERSION`。
 - **提示 `device_verification_required`（403）？**
   插件会自动调 `get-session` 登记设备并重试一次；若仍失败，确认账号未被风控、网络出口未被封禁。
 - **提示 `529 overloaded_error` / `model_capacity_unavailable`？**
