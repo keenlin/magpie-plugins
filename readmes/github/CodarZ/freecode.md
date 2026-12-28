@@ -7,7 +7,7 @@
 
 ```
 登录      浏览器设备码（OAuth device flow）+ DPoP 自证，无需 API Key / Cookie
-多账号    每个账号独立 DPoP 密钥 + 独立设备盐派生指纹，互不关联、不共享设备限流桶
+多账号    每个账号独立 DPoP 密钥 + 独立设备盐生成的强虚拟设备身份，互不关联、不共享设备限流桶
 协议      Anthropic Messages（流式 / 工具调用 / 1M 上下文 / 会话前缀缓存）
 模型      free / gemini-neon / muse-ember / gpt-astra / ergo（目录实时拉取）
 额度      今日额度 + 推广额度 + 并发槽位；每日模型凭证（checkin）自动领取
@@ -16,8 +16,9 @@
 ## 特性
 
 - **设备码登录**：`magpie plugin login freecode` 打开浏览器确认设备码即可，token 每小时自动续期（refresh token 轮换）。
-- **按账号设备身份**：复刻桌面端 `calculateMachineIdentity` 指纹算法；每个账号用独立 `deviceSalt` 派生
-  机器码 / 硬件 UUID / hostname / 安装号，`quality: strong`，满足上游设备登记要求。
+- **按账号设备身份**：复刻桌面端 `calculateMachineIdentity` 指纹算法；每个账号用独立 `deviceSalt` 生成
+  稳定的强虚拟设备快照（机器码 / 硬件 UUID / 序列号 / hostname / MAC / 安装号），`quality: strong`。
+  设备身份不依赖宿主机硬件，同一账号在本地、远端服务器或容器中保持一致。
 - **多账号**：重复登录不同账号即可；同账号重复登录按 `accountId + uid` 自动去重。也支持从文件批量导入。
 - **实时模型目录**：按账号调用 `/api/workspace/funded-models`，保留已知模型的实测上下文/输出上限。
 - **用量卡片**：今日额度（`usedRatio` → 百分比 + 重置时间）、推广额度、并发槽位（旁路文本）、近 30 天 tokens。
@@ -128,13 +129,15 @@ freecode/
   magpie 插件宿主是 Bun，原生执行 TypeScript；DPoP 走 WebCrypto、指纹按盐缓存、推理流零拷贝透传，
   没有需要原生进程的性能热点。引入旁路二进制只会增加安装与维护成本。详见 [docs/EXTENDING.md](./docs/EXTENDING.md)。
 - **会不会多个账号共用本机指纹被限流？**
-  不会。每个账号有独立 `deviceSalt`，派生出的机器码 / UUID / hostname / 安装号各不相同。
+  不会。每个账号有独立 `deviceSalt`，生成的机器码 / UUID / 序列号 / hostname / MAC / 安装号各不相同，也不读取本机真实硬件。
+- **远端部署的 magpie 为什么也能用同一份凭据？**
+  设备身份由凭据里的 `deviceSalt` 确定性生成（`quality: strong`），不依赖宿主机硬件。服务器或容器缺少 `machine-id` / DMI 时不会降级为 weak/medium；跨机器同步凭据后首次请求若需重新登记设备，插件会自动调 `get-session` 并重试。
 - **提示 `client_update_required`（409）？**
   上游提高了桌面端最低版本，更新 `src/constants.ts` 的 `CLIENT_VERSION` 即可（来源 `releases.freecode.sh`）。
 - **提示 `desktop_client_required`（403）？**
   上游推理端点要求 `User-Agent` 为桌面端内嵌 OpenCode 引擎标识（当前 `opencode/latest/2.5.1/cli`）且携带有效会话头；插件已自动处理。若桌面端更新后再次出现，按 `rc.json` 的 `version` / `engineVersion` 同步 `CLIENT_VERSION` 与 `ENGINE_VERSION`。
 - **提示 `device_verification_required`（403）？**
-  插件会自动调 `get-session` 登记设备并重试一次；若仍失败，确认账号未被风控、网络出口未被封禁。
+  上游要求 `quality: strong` 且与已登记设备身份一致；插件已用 `deviceSalt` 生成稳定的强虚拟设备身份，并在收到该 403 时自动调 `get-session` 重新登记后重试一次。若仍失败，确认远端已加载新版插件、账号未被风控或网络出口未被封禁。
 - **提示 `529 overloaded_error` / `model_capacity_unavailable`？**
   不是封号，是 FreeCode 上游模型容量暂时不足（常发生在 Gemini Helium 高峰）。magpie 会自动短暂冷却并提示 `overloaded: not asked again before ...`。等待冷却后重试，或给该模型配置备用路由（如把 `auto-gemini-helium` 或自定义分组加入 `freecode/deepseek-v4.1-flash` / `t-magpie/deepseek-v4.1-flash`）；插件已把单账号并发设为 1，避免同时请求触发 `429 All runs are busy`。
 - **提示 `ECONNRESET` / `502`？**
