@@ -76,6 +76,8 @@ magpie plugin add ./magpie-workbuddy-warmup
 - **估算窗口每天会晚几秒**：`(est.)` 卡片的 `resetsAt` 是本地账本估算的，插件等它结束后 5 秒才开下一个窗口，所以每天会比前一天晚约 5 秒（长期跑会慢慢后移）。想重新对齐：在页面上把时间删掉再加一次（或改一下时间），插件就会跳过当前窗口、等下一个时间点准时发。
 - **kimi 不一定在模型列表里**：勾选 `kimi-k3.2-flash` 后以发送记录为准；失败会显示错误并按 `retrySeconds` 重试，可以取消勾选。
 - 窗口名按 `<model> tokens (est.)` / `<model> tokens` 匹配（`deepseek-v4.1-flash-sg` 映射到 `deepseek-v4.1-flash` 的窗口）。WorkBuddy 改了卡片名的话需要改 `src/rules.mjs` 的 `windowBaseOf`。
+- **页面刷新**：页面每 10 秒向本地服务取一次状态，不按 `document.hidden` 停（magpie 窗口藏起来再显示后，隐藏页面的可见性状态有可能回不到 visible，按它停就再也不刷新了）；回到页面或窗口重新获得焦点时立刻再取一次。状态行的「上次检查」是调度器最近一次 tick 的时间。
+- **安装到占位版本**：npm 新包发布后有几分钟是暂存发布，`latest` 会短暂指向没有入口文件的占位版本 `0.0.0-stage`，这时安装会报 “isn't an OpenCode or magpie plugin … no main or exports … no index file”。等 `npm view magpie-workbuddy-warmup version` 显示正式版本号后再装即可。
 
 ## English
 
@@ -90,8 +92,12 @@ A magpie page plugin that keeps WorkBuddy's free-model token windows open: every
 ## 开发
 
 ```bash
-bun test          # 52 个测试：规则 + 状态迁移 + 假网关集成（tests/*.test.mjs）
+bun test          # 56 个测试：规则 + 状态迁移 + 假网关集成 + 页面静态检查（tests/*.test.mjs）
 ```
+
+带路页 `page/index.html` 里必须保留 `<script src="_magpie/bridge.js"></script>`（在 `boot.js` 之前）：magpie 的插件页面要在 10 秒内通过它向 magpie 说 hello，不然 magpie 会显示「此页面已停止工作 / 页面没有响应」把这一页换掉；`boot.js` 也靠它拿主题、界面语言和端口。
+
+状态页 `ui/` 跑在 magpie 的沙箱 iframe 里（`sandbox="allow-scripts"`）：没有表单提交（没有 `allow-forms`）、没有 `localStorage`、没有 `alert`/`confirm`。按钮一律用 `type="button"` 加 click 处理，不要用 `<form>` 和 `type="submit"`，否则在 magpie 里点了没反应。
 
 文件结构：
 
@@ -102,7 +108,7 @@ src/scheduler.mjs    调度器：定时 tick（按到期时间精确醒来）、
 src/gateway.mjs      网关调用：读额度、刷新卡片、发 hi
 src/store.mjs        state.json 原子读写、token
 src/server.mjs       本地 HTTP 服务：页面 + JSON API（token / Host / Origin 校验）
-page/                带路页（整页跳转到本地服务；magpie web 时走 magpie.service）
+page/                带路页（加载 magpie 的桥说 hello，再整页跳转到本地服务；magpie web 时走 magpie.service）
 ui/                  状态页面（原生 DOM，无依赖，中/英文跟随 magpie）
 ```
 
