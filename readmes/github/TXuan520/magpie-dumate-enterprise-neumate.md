@@ -74,7 +74,7 @@ magpie plugin login dumate-enterprise
 也可以直接从 GitHub 安装当前维护仓库：
 
 ```powershell
-magpie plugin add github:TXuan520/magpie-dumate-enterprise
+magpie plugin add github:TXuan520/magpie-dumate-enterprise-neumate
 ```
 
 ## 登录
