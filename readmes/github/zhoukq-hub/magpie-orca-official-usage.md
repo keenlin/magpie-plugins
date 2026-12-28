@@ -6,10 +6,10 @@ Magpie **page plugin** that ingests **Orca official-subscription** request token
 
 Installing the Magpie plugin **alone does not** record Cursor/Orca usage. You must:
 
-1. **Wire a hook reporter** so `afterAgentResponse` appends token lines to the JSONL ledger ([docs/cursor-hook-setup.md](docs/cursor-hook-setup.md)).
+1. **Wire a hook reporter** on Cursor **`hooks.stop`** (not `afterAgentResponse` on current runtime) so completed turns append token lines to the JSONL ledger ([docs/cursor-hook-setup.md](docs/cursor-hook-setup.md)).
 2. **Install and enable** this Magpie page plugin so the ledger syncs into Magpie.
 
-Until step 1 is done, the ledger stays empty. **Supported reporter today:** Cursor `afterAgentResponse` (token fields verified on Orca Cursor runtime 2026.12.02). Codex/Claude Orca hooks were not enabled in the adapter without verified stdin schemas.
+Until step 1 is done, the ledger stays empty. **Supported reporter today:** Cursor **`stop`** with `status: completed` (Orca Cursor runtime 2026.12.02). Use a stable clone path such as `C:\Tools\magpie-orca-official-usage`, not a Magpie plugin cache folder that changes on reinstall. Optional `afterAgentResponse` adapter remains for compatibility.
 
 ## Privacy
 
@@ -46,7 +46,7 @@ Environment overrides: `ORCA_MAGPIE_LEDGER`, `ORCA_MAGPIE_GATEWAY`, `MAGPIE_GATE
 
 ## Ledger + hook pipeline
 
-1. **Cursor:** add `reporter/hook_to_ledger.mjs` (or `chain_cursor_hook.mjs`) to `~/.cursor/hooks.json` as documented in [docs/cursor-hook-setup.md](docs/cursor-hook-setup.md).
+1. **Cursor:** add `reporter/hook_to_ledger.mjs` (or `cursor-stop-ledger.cmd`) under **`hooks.stop`** in `~/.cursor/hooks.json` ([docs/cursor-hook-setup.md](docs/cursor-hook-setup.md)).
 2. Ledger default: `%LOCALAPPDATA%\orca\magpie-official-usage.jsonl` — schema in [docs/ledger-schema.md](docs/ledger-schema.md).
 3. Magpie plugin syncs new lines to localhost Magpie; rows show as **reported** usage.
 

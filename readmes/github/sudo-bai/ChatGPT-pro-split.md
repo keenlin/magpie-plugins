@@ -10,121 +10,43 @@ chatgpt订阅额度切分
 
 **使用范围**　[OpenAI 的 Pro 套餐说明](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers)列明 Pro 100 的 ChatGPT 和 Codex 共享周额度，没有五小时上限。[模型和功能仍可能有各自限制](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-chatgpt-and-codex)。[个人账号限本人使用](https://help.openai.com/en/articles/10471989-openai-account-sharing-policy)，[使用条款](https://openai.com/policies/terms-of-use/)禁止把账号提供给他人。两把本地 Key 不产生额外席位或 OpenAI API 额度。多人使用请分别使用自己的账号或获授权的独立席位。
 
-## 三步启用
+## 启用方式
 
-适用于支持 `magpie.page.service`、账号列表和额度刷新接口的 [Magpie](https://github.com/yetone/magpie/blob/v0.1.7906/README.zh-CN.md)。宿主使用 Magpie 管理的 Bun。管理命令用 Node.js 22.13+ 或 Bun 1.5.0，均需支持 `node:sqlite`。无需 `npm install`。下方命令使用 Bash。
+插件现在最大化复用 Magpie 的网关基础设施。
+
+- Codex 登录、账号选择和周额度读取继续由 Magpie 管理。
+- 两把 Key 直接使用 Magpie 的普通 Gateway Key。插件不会生成第二套 API Key，也不读取 caller-keys.json。
+- Key 的创建、轮换、停用、模型权限和原生用量记录继续在「网关 → 网关 Key」中管理。
+- 插件只额外保存 A/B 绑定、账号级周额度分摊和待结算状态。
+- 两个客户端都必须把 Base URL 指向插件入口。直连 Magpie 原网关不会经过切分。
 
 ### 1. 安装插件
-
-**从旧版本升级**　v1.0.2 更改了插件名称和仓库地址。先等待请求结算，在 Magpie 的已安装插件页移除旧条目，然后用新地址安装。保留原来的 `weekly-split/` 账本目录，沿用原有的 A、B 两把 Key，跳过 `init`，在新插件目录运行 `node cli.mjs status` 核对用量。
-
-先在 Magpie 中启用自己的 Codex 账号，确认额度页能显示本周用量及重置时间。插件使用现有登录和模型列表，无需另行登录或向插件提供 OpenAI 密码。**以下两种安装方式任选其一**，不要重复安装。
-
-**从 GitHub 安装**　点击[插件详情](https://usemagpie.ai/p/github/sudo-bai/ChatGPT-pro-split)后选择安装，或用 CLI 运行下面的命令。默认安装仓库当前版本。
 
 ```bash
 magpie plugin add github:sudo-bai/ChatGPT-pro-split
 magpie plugin list
 ```
 
-安装完成后进入插件目录。以下命令适用于默认布局和绝对路径的 `XDG_CONFIG_HOME`。如果用便携版，请进入其配置目录下的 `plugins/node_modules/chatgpt-pro-split`，并按下方“路径与端口”指定账本位置。
+在 Magpie 的插件侧栏打开 ChatGPT pro split。首次打开时，页面会列出当前 Magpie 中已启用、可调用模型的普通 Gateway Key 和 Codex 账号。
 
-```bash
-cd "${XDG_CONFIG_HOME:-$HOME/.config}/magpie/plugins/node_modules/chatgpt-pro-split"
-```
+### 2. 在面板中绑定
 
-**从本地目录安装**　从 [Releases](https://github.com/sudo-bai/ChatGPT-pro-split/releases) 下载 `chatgpt-pro-split-1.0.2.zip` 及 `SHA256SUMS`。在下载目录运行以下命令。Magpie 会登记这个目录，安装完成后请保留其路径。
+1. 在「网关 → 网关 Key」准备至少两把普通 Key。创建、轮换和停用都使用 Magpie 自己的页面。
+2. 在插件面板选择一个 Codex 账号。
+3. 分别选择 Key A 和 Key B，点击「开启五五分账」。
+4. 插件会读取一次周额度，成功后自动创建本地账本。这个过程不发起模型请求。
 
-```bash
-sha256sum --check SHA256SUMS &&
-  unzip chatgpt-pro-split-1.0.2.zip &&
-  cd chatgpt-pro-split &&
-  magpie plugin add "$PWD" &&
-  magpie plugin list
-```
+首次打开只显示列表，不会写账本，也不会产生额度刷新。没有唯一的七天周窗口、账号被暂停或额度读数过期时，绑定会失败并保持未初始化状态。
 
-列表应显示插件已启用和 `ChatGPT pro split` 页面。如果 Magpie 尚未运行，在另一个终端运行 `magpie serve` 并保持运行。已运行桌面端或 `magpie web` 时，使用现有实例即可。首次安装后服务未出现，可在没有进行中请求时重启 Magpie。
-
-### 2. 选择账号并生成本地 Key
-
-以下命令都在插件目录中运行。先查看列表，确认有启用的 `codex/…` 账号。
-
-```bash
-node cli.mjs accounts
-```
-
-只有一个已启用账号时，运行一次初始化，然后同步。初始化会把两把新 Key 打印到当前终端，仅显示一次，请立即保存在自己的密码管理器中。不要在录屏、共享终端或 CI 日志中运行。
-
-```bash
-node cli.mjs init
-node cli.mjs sync
-```
-
-有多个账号时，用下列命令替换上面的 `init` 和 `sync`。输入 `accounts` 列出的邮箱或完整的 `codex/<ID>`。同名的本机账号若无法唯一对应额度卡片，插件会拒绝绑定。
-
-```bash
-read -r -p '要绑定的邮箱或 codex/<ID> ' account
-node cli.mjs init --account "$account"
-node cli.mjs sync
-unset account
-```
-
-`init` 只写本地账本。首次成功同步或首次成功读取周额度时，账本锁定账号身份。选错账号但还未绑定时可用下文的 `select` 命令更正。已绑定时无法切换账号，避免用换账号的方式重分本周额度。`sync` 读取额度，不发起模型请求。没有额外用量的新周应显示 A、B 各剩 50%。
-
-### 3. 设置客户端
+### 3. 设置两个客户端
 
 | 设置项 | 值 |
 | --- | --- |
-| Base URL | `http://127.0.0.1:3489/v1` |
-| API Key | 初始化时显示的 A 或 B，前缀为 `sk-ws-` |
-| 模型 | 选择 `GET /v1/models` 返回的一个 `codex/…` ID |
-| 只读面板 | [浏览器打开账本](http://127.0.0.1:3489/) 或 Magpie 侧栏里的“ChatGPT pro split” |
+| Base URL | 面板底部显示的 `http://127.0.0.1:<port>/v1` |
+| API Key | 绑定的 Magpie Key A 或 B 的完整值 |
+| 模型 | `GET /v1/models` 返回的一个 `codex/...` ID |
 
-**以侧栏面板底部显示的实际地址为准。** 默认端口为 `3489`。当两个插件默认端口相同时，Magpie 可能自动调配空闲端口。默认的 `3425` 是 Magpie 原网关。这个插件只处理经过新入口的请求。ChatGPT 官方网页、其他设备、Magpie 原入口、其他插件和自动预热仍可能消耗同一份周额度。不要向不受信任的客户端提供原网关或其凭据。
-
-![示例账本，A 剩余整周的 20%，B 剩余 38%，合计剩余 58%](docs/panel-desktop.png)
-
-上图使用模拟用量。所有百分比均以整周为 100%。
-
-以下命令只查额度和模型。用 Bash 的隐藏输入读取本地 Key，经标准输入交给 curl，避免把明文写进命令历史或 curl 参数。若 `curl` 启用了全局代理，`--noproxy '*'` 仍会让这次查询直连本机。
-
-```bash
-read -r -s -p '输入本地 Key ' split_key
-printf '\n'
-weekly_split_request() {
-  printf 'Authorization: Bearer %s\n' "$split_key" |
-    curl --noproxy '*' --silent --show-error --header @- "$@"
-  printf '\n'
-}
-weekly_split_request http://127.0.0.1:3489/v1/quota
-weekly_split_request http://127.0.0.1:3489/v1/models
-```
-
-例如，A 已使用整周 12%，其上限为 50%，查询会得到类似以下的 JSON。`reset_at` 和 `read_at` 都是 UTC 时间，面板使用浏览器本地时区。
-
-```json
-{
-  "key": "A",
-  "limit": 50,
-  "used": 12,
-  "remaining": 38,
-  "pending": false,
-  "unreflected_turns": 0,
-  "read_at": "2026-12-28T02:15:00.000Z",
-  "reset_at": "2027-01-01T02:15:00.000Z"
-}
-```
-
-下方为可选的真实模型测试，**会消耗订阅额度**。在同一终端输入刚才列出的模型 ID。结束后清除 shell 中的 Key 和辅助函数。只做查询时也请运行最后两行。
-
-```bash
-read -r -p '输入 /v1/models 中的模型 ID ' split_model
-weekly_split_request --no-buffer --header 'Content-Type: application/json' \
-  --data "$(node -e 'console.log(JSON.stringify({model:process.argv[1],input:"只回复 OK",stream:true}))' "$split_model")" \
-  http://127.0.0.1:3489/v1/responses
-unset split_key split_model
-unset -f weekly_split_request
-```
+Magpie 只在 Key 创建时显示完整值。插件不提供 Key 明文复制和恢复功能。丢失或泄露时，回到 Magpie 的 Gateway Key 页面轮换对应 Key，再在插件面板刷新绑定。
 
 ## 计量规则
 
@@ -157,17 +79,17 @@ unset -f weekly_split_request
 
 除面板外都使用 `Authorization: Bearer <本地 Key>`。模型可以是列表里的完整 ID，也可以省去 `codex/`。只接受未压缩的 `application/json`，请求体最多 16 MiB，普通 JSON 响应最多 32 MiB。单个 SSE 事件最多约 1600 万个 UTF-16 代码单元。模型转发超时为 15 分钟，排队和额度同步另计。插件会设定 `store=false`，隔离显式的 `prompt_cache_key`，不继承客户端的其他认证和账号路由头。支持客户端函数和自定义工具。后台任务、关联服务端会话、托管工具、WebSocket、其他供应商和 Magpie 管理接口不在开放范围内。会发送 `Origin` 的浏览器请求会被拒绝。
 
-| 命令 | 用途 |
+| 操作 | 位置 |
 | --- | --- |
-| `node cli.mjs accounts` | 查询本机 Codex 账号及其启用状态 |
-| `node cli.mjs select 'me@example.com'` | 仅在未绑定时更正账号。将邮箱换成列表中的实际值 |
-| `node cli.mjs sync` | 用上游读数结算，遇到进行中的请求可能返回 `busy` |
-| `node cli.mjs status` | 读本机账本、Key 状态、账本位置及最后同步时间 |
-| `node cli.mjs history` | 显示最近 20 条记录。`baseline` 为周期基线，`external` 为其他用量，`mixed` 为估算分摊 |
-| `node cli.mjs disable B` | 立即拒绝 B 的新调用，不中止已发出的请求，保留本周用量 |
-| `node cli.mjs rotate A` | 使旧 A 失效，生成并启用新 A，仅显示一次，本周用量不变。B 同理 |
+| 创建、轮换、停用 Key | Magpie「网关 → 网关 Key」 |
+| 选择账号和绑定 A/B | 插件侧栏面板 |
+| 查看分账状态 | 插件侧栏面板，或 GET /v1/quota |
+| 查看本地历史 | node cli.mjs history |
+| 查看本地账本状态 | node cli.mjs status |
 
-所有管理命令均支持 `--json`。`status --json` 内的 `A`、`B` 与 Key 查询使用百分比，底层 `week` 与历史事件中用量数字的单位是百万分之一个百分点。`init --json`、`rotate --json` 包含新 Key，`accounts` 和管理员状态可能包含本机账号信息。不要公开这些输出。
+旧版本的 node cli.mjs init、sync、accounts、select 不再用于新安装。升级旧版时，面板会显示迁移提示。迁移会把旧账本切换为两把已有的 Magpie Key，保留已记录用量。确认迁移前请备份 weekly-split/，迁移后旧的 sk-ws- Key 不再作为新入口使用。
+
+
 
 ### 路径与端口
 
@@ -192,16 +114,18 @@ magpie plugin options github:sudo-bai/ChatGPT-pro-split '{"port":33489}'
 | `400 invalid_request`、`404 not_found`、`413 body_too_large`、`415 unsupported_media_type` | 检查模型、路径、参数、大小与 Content-Type。不支持自定义查询参数 |
 | `403 forbidden` | 仅支持本机 Host。使用本机原生客户端，确认地址与端口匹配 |
 | `busy`、`pending_quota`、`no_reading` | 等上一笔请求和额度刷新完成，再用 `status` 或 `sync` 查账 |
-| `not_initialized`、`already_initialized` | 检查配置路径。仅首次执行 `init`，重新获取 Key 用 `rotate` |
+| `not_initialized` | 在 Magpie 插件侧栏完成首次绑定 |
+| `bindings_changed` | 刷新面板，确认没有其他人同时修改绑定 |
+| `key_list_unavailable` | 检查 Magpie 版本、宿主路径和网关 Key 列表 |
 | `account_unavailable`、`account_bound`、`account_changed` | 核对 `accounts` 和账号绑定。不要删除账本重置份额 |
 | `gateway_unavailable`、`account_held` | 检查本机地址、认证、账号状态、上游限制或暂停设置 |
-| `no_card`、`no_week`、`quota_unavailable`、`invalid_quota`、`stale_quota` | 没有唯一可信的账号级周读数。核对 Magpie 的额度页、系统时间，等待刷新后再 `sync` |
+| `no_card`、`no_week`、`quota_unavailable`、`invalid_quota`、`stale_quota` | 没有唯一可信的账号级周读数。核对 Magpie 的额度页、系统时间，等待刷新后再点击面板刷新 |
 | `quota_regression`、`window_changed` | 用量回退或截止点异常。核对实际订阅的重置日期，等待上游确认有效窗口 |
 | `invalid_ledger`、`unsafe_path`、`meter_failed` | 检查数据库、所有者及文件权限，必要时停用插件并从已知完好的备份恢复。不会以空账本自动放行 |
 
 ### 备份、更新和卸载
 
-先停止发新请求，运行 `node cli.mjs sync` 确认没有待结算记录。下列命令分别用于停用、重新启用和移除插件，按需要单独执行。本地目录安装时在插件目录中将插件标识换为 `"$PWD"`。
+先停止发新请求，在插件面板刷新并确认没有待结算记录。下列命令分别用于停用、重新启用和移除插件，按需要单独执行。本地目录安装时在插件目录中将插件标识换为 `"$PWD"`。
 
 ```bash
 magpie plugin off github:sudo-bai/ChatGPT-pro-split
@@ -209,7 +133,7 @@ magpie plugin on github:sudo-bai/ChatGPT-pro-split
 magpie plugin rm github:sudo-bai/ChatGPT-pro-split
 ```
 
-更新或备份前，确认 Magpie 宿主与 CLI 都已停止访问账本。将整个 `weekly-split` 配置子目录复制到私有备份位置。GitHub 安装可在 Magpie 的已安装插件页检查更新。本地目录安装请先停用，在原路径放置完整的新插件目录，再启用并运行 `status` 和 `sync`。直接改动已加载的本地插件文件会触发宿主重载，可能打断在途请求。移除插件会保留账本。旧备份可能缺少新用量，并使备份时有效的旧 Key 重新生效，恢复后应先核对记录、轮换 Key，再恢复调用。
+更新或备份前，确认 Magpie 宿主与 CLI 都已停止访问账本。将整个 `weekly-split` 配置子目录复制到私有备份位置。GitHub 安装可在 Magpie 的已安装插件页检查更新。本地目录安装请先停用，在原路径放置完整的新插件目录，再启用并打开插件面板核对状态。直接改动已加载的本地插件文件会触发宿主重载，可能打断在途请求。移除插件会保留账本。旧备份可能缺少新用量，并使备份时有效的旧 Key 重新生效，恢复后应先核对记录、轮换 Key，再恢复调用。
 
 ## 开发验证
 
