@@ -10,6 +10,24 @@
 - 只有刷新接口的业务 JSON 明确给出吊销语义（`code === 12153`，或 `invalid_grant` / `refresh token revoked` / `offline user session not found`）才判定 sign-in 被拒绝；网关的 OpenResty/APISIX HTML 401、裸 JSON 401/403、网络错误、超时、429、5xx 都不算账号吊销，继续保留现有 access token 并发散退避重试。即使确认吊销，只要当前 access token 仍有效，也保留账号到临近过期再要求重登。
 - 刷新结果保存失败时保留在内存，下一次使用时先尝试补保存，避免刚拿到的新 token 因磁盘写入失败而丢失。
 - 保留 community 的请求头、聊天改写、模型列表、积分、签到、语音和登录入口。
+- 对虚拟 OAuth 账号请求注入稳定的 `X-Machine-ID` 与 `X-Session-ID`：设备盐首次生成后保存为 `$DSH_HOME/.workbuddy-device.json`（未设置 `DSH_HOME` 时为 `~/.dsh/.workbuddy-device.json`；也可用 `MAGPIE_WORKBUDDY_DEVICE_SALT_DIR` 指定目录）。标识按账号 `uid` 隔离，和 `dsh-connect-workbuddy` 使用同一派生方式，使同机两个客户端对同一账号呈现同一虚拟设备。
+
+## 虚拟设备头
+
+`device.mjs` 负责设备盐和标识派生，`core.mjs` 只在外层 `auth.loader.fetch` 中注入，不修改社区插件文件。API Key、桌面凭据和没有 `uid` 的账号不加虚拟设备头；请求已经带有真实 `X-Device-Token` 时不会叠加虚拟头，调用方原本的 `RequestInit` 也不会被修改。号池切换账号后，下一条请求会按当前账号的 `uid` 重新派生。盐文件损坏、版本不识别或读写失败时，不会静默替换盐，也不会阻断聊天：请求继续但不带虚拟设备头，并记录一次警告以便排查。
+
+## 真实设备 token（TuringShield SDK，CN 站可选）
+
+按 issue [#3068](https://github.com/magpie-community/plugins/issues/3068) 的实验方向，国内版 `workbuddy` 可以尝试让请求携带本机 WorkBuddy 桌面端自带腾讯 TuringShield SDK 签发的 `X-Device-Token`，并补齐桌面端的四个静态头：`X-Client-Version`（对齐已安装桌面端版本，默认 `5.13.2`）、`X-Client-Platform: windows`、`X-Client-Product: workbuddy-desktop`、`X-Custom-Channel-Id: unknown`。
+
+- **只作用于 CN 站点**：仅 `workbuddy` 的 CN 端点会注入；国际版 `workbuddy-ai`、API Key、桌面导入凭据不会收到这些头。
+- **生效范围**：`core.mjs` 在包装的 `auth.loader.fetch`、刷新请求（`DshRefresher`）、`usage`、`checkin`、`provider.models` 路径上都注入；为解决社区插件内部直接 `fetch` 的问题，还在插件进程内安装了一个常驻的限作用域 `fetch` 包装（用 `AsyncLocalStorage` 隔离：只在包装插件调用上述社区函数期间、且仅对 CN WorkBuddy 主机生效，其他调用与其他供应商直接透传，不修改请求）。
+- **互斥**：拿到真实 `X-Device-Token` 时不再发送虚拟派生的 `X-Machine-ID`/`X-Session-ID`；SDK 缺失或失败时按 issue 建议省略该头，保留请求和已有虚拟设备头逻辑，不伪造 token。
+- **缓存与隐私**：token 只缓存在内存，有效期 60 秒（约等于桌面端 5 分钟轮换的一部分），并发的查询会合并成一次 SDK 调用；**不写盘、不打印 token 内容**，失败只记一条不含 token 的提示日志。
+- **发现 SDK**：环境变量 `WORKBUDDY_TURING_SDK_DIR` 显式指定优先（指向 `native/turing-sdk` 目录）；否则在 Windows 上按 `WORKBUDDY_DESKTOP_DIR`、常见安装目录（`%LOCALAPPDATA%\Programs\WorkBuddy`、`%ProgramFiles%\WorkBuddy`、`D:\Program Files\WorkBuddy` 等）自动查找 `versions\<版本>\resources\app.asar.unpacked\native\turing-sdk` 或 `resources\...`。
+- **平台范围**：当前只在 Windows 上启用。issue 已验证 Windows 可直接加载 SDK；macOS 需要真正的 Electron 主循环才能取到 token，本插件包装运行在 Magpie 的 Bun 宿主里，不提供 macOS 路径。
+- **如何关闭**：设置环境变量 `MAGPIE_WORKBUDDY_TURING=off`（或 `0`/`false`、`WORKBUDDY_TURING_DISABLE=1`），或向插件选项传入 `{ turing: false }`；关闭后完全退回虚拟设备头与原有请求形状。
+- **注意**：设备 token 绑定本机设备指纹，**不要跨机器复制或复用**；测试与故障排查时可用 `turingTokenProvider` 选项注入模拟实现。
 
 ## 包装边界
 
@@ -53,6 +71,8 @@ node --test tests/*.test.mjs
 
 测试使用模拟的 Magpie `client.auth`、模拟 fetch 和本地社区插件；不会调用真实 WorkBuddy 接口，也不会修改真实 `plugin-auth.json`。
 
+`tests/device.test.mjs` 覆盖盐文件首次创建、并发、损坏保护与账号隔离；`tests/turing.test.mjs` 覆盖 Turing SDK 的配置、60 秒缓存、并发去重、失败降级、静态头和“不写盘”；`tests/integration.test.mjs` 覆盖 loader/刷新请求头注入、号池切换、真实设备 token 与虚拟头互斥、SDK 失败降级、CN 主机判定和 scoped fetch 隔离。
+
 集成测试默认从 `C:/Users/<user>/.config/magpie/plugins/node_modules/@magpie-community/opencode-workbuddy-auth` 加载社区插件；若路径不同，可设置环境变量 `MAGPIE_COMMUNITY_WORKBUDDY_AUTH` 指向真实安装目录。
 
 ## 致谢
@@ -60,6 +80,8 @@ node --test tests/*.test.mjs
 本插件的 token 续期与失效判定策略借鉴自 [dingminhua/dsh-connect-workbuddy](https://github.com/dingminhua/dsh-connect-workbuddy)（作者 [@dingminhua](https://github.com/dingminhua)）。该项目的自适应续期窗口、账户锁内重读、刷新后补保存和 401 判错思路，是本文「策略」一节的基础。`dsh-connect-workbuddy` 以 MIT 许可开源，感谢作者的无私分享。
 
 同时感谢社区插件 [@magpie-community/opencode-workbuddy-auth](https://github.com/magpie-community/plugins) 提供 WorkBuddy 登录、模型列表、积分、签到、语音等能力；本插件只是在其之上包装续期逻辑，并不修改社区源码。
+
+感谢 [@Bluesea80](https://github.com/Bluesea80) 在 issue [#3068](https://github.com/magpie-community/plugins/issues/3068) 中定位了 CN 站 `X-Device-Token` 的根因并给出可验证的解决方案：本插件的真实设备 token（TuringShield SDK）接入正是按该思路实现的。
 
 ## 免责声明
 
