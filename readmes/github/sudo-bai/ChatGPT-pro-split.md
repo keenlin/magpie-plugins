@@ -32,7 +32,7 @@ magpie plugin list
 ### 2. 在面板中绑定
 
 1. 在「网关 → 网关 Key」准备至少两把普通 Key。创建、轮换和停用都使用 Magpie 自己的页面。
-2. 选择一个 ChatGPT Pro 账号。已知的其他套餐会显示为灰色，无法选择。账号列表没有等级时，面板显示「待核验」。
+2. 选择一个 ChatGPT Pro 账号。面板按 [Magpie 的套餐标识](https://github.com/yetone/magpie/blob/v0.1.7876/internal/gui/assets/app.js#L16806-L16812)识别 Pro 100（`prolite`）、Pro（`pro`）和 Pro 500（`promax`）。Free、Plus、Business 等其他套餐会显示为灰色，无法选择。账号列表没有等级时，面板显示「待核验」。
 3. 分别选择 Key A 和 Key B，点击「开启五五分账」。只有 Magpie 返回的对应账号额度卡明确标记为 Pro 且具有有效的七天周窗口时，才会建账。首次打开只读取列表，绑定过程不发起模型请求。
 
 **额度切分开关** 位于面板顶部。首次绑定成功后开启。关闭时，切分入口对两把 Key 的新请求和排队请求返回 `403 split_disabled`。已经发出的请求会继续完成并结算。暂停状态、绑定和用量保存在本机账本中，重启、刷新或换 Key 都不会解除暂停。重新开启需要核验新的 Pro 周额度读数，受 Magpie 刷新间隔影响，可能需要约 30 秒。核验失败会保持暂停。
