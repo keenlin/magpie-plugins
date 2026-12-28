@@ -5,7 +5,8 @@
 - 中继服务不需要配置任何设备、token、白名单或数据库——启动就完事；
 - 每台电脑的 Magpie 安装本插件后，只需要写一个**自定义分组名 `group`**；
 - 两端 Magpie Link 写同一个 `group` 就自动进入同一“房间”、互相发现并打通；
-- 调用方用 Magpie **内置的「Remote magpie」供应商** 指向插件的本地回环端口（默认 `http://127.0.0.1:3426`），就能在家的电脑上调用公司电脑的模型 / 路由组 / 额度 / 图片 / 向量等全部网关 API。
+- 调用方用 Magpie **内置的「Remote magpie」供应商** 指向插件的本地回环端口（默认 `http://127.0.0.1:3426`），就能在家的电脑上调用公司电脑的模型 / 路由组 / 额度 / 图片 / 向量等全部网关 API；
+- 自带 **Magpie Link 页面**（`magpie.page`，默认本机 `127.0.0.1:3427`）：直观看到中继连接、分组、本机设备 ID、专用网关密钥状态与同组设备在线/离线/已绑定状态，并对每台在线设备提供 **「一键绑定 Provider」**（自动在本机 Magpie 里创建指向对端的 Remote magpie 供应商），也可按需复制手工配置命令。
 
 不依赖 Tailscale、ngrok、frp、Cloudflare Tunnel 等任何现成隧道/反代服务。
 
@@ -20,7 +21,7 @@
 | 供应商插件（OpenCode v1 插件 / pi 包） | 插件宿主：独立 **Bun** 进程（`internal/plugin/host.js`），随 Magpie 常驻 | 注册供应商、签名、发请求；插件函数会被调用一次，**可以在里面常驻 Bun 服务 / WebSocket / 定时器**（社区插件 `page-chat`、`page-fleet` 都这么跑本地 HTTP 服务） | ✅ 用它做隧道客户端 + 本地回环监听 |
 | 网关中间件（`*.middleware.js`） | Magpie 主进程内的 moejs 引擎 | 改请求/响应、限流、改写模型名等；**没有 fetch、没有定时器、没有 Node API** | ❌ 不能做隧道 |
 | 网关异步钩子（`*.hooks.js/ts`） | Bun 插件宿主，逐请求调用 | 请求前补上下文、回复后通知、登录通知；有 1–30 秒超时预算 | ❌ 不适合做常驻隧道 |
-| 页面插件（`magpie.page`） | 窗口内的沙盒 iframe（`connect-src 'none'`） | 只能通过 `postMessage` 和窗口通信；若要联网必须由插件宿主起本地服务 | 可选：以后可以做状态/配对面板 |
+| 页面插件（`magpie.page`） | 窗口内的沙盒 iframe（`connect-src 'none'`） | 只能通过 `postMessage` 和窗口通信；若要联网必须由插件宿主起本地服务 | ✅ 已用：落地页通过 bridge 跳到插件宿主起的本机服务（默认 `127.0.0.1:3427`），提供状态面板与一键绑定 |
 
 关键结论：**Bun 插件宿主里的常驻插件是唯一合适的位置**，它能长期持有到 VPS 的出站连接、开本地服务，而且无需改 Magpie 源码。
 
@@ -72,6 +73,7 @@
    - 组内只有一台其他在线设备时，本地回环端口 `http://127.0.0.1:3426` 的任意路径**自动路由**给那台设备；
    - 组内有多台设备时，用 `http://127.0.0.1:3426/<设备ID>` 指定对端（Remote magpie 的地址支持带路径前缀，会自动拼成 `/<设备ID>/v1/...`）；
    - 也可以随时用 `curl http://127.0.0.1:3426/__magpie_link/status` 查看当前分组、本机设备 ID 和在线对端。
+5. **一键绑定（可选，推荐）**：插件启动时自动在 Magpie 的 Gateway keys 里注册一把专用密钥（名称 `magpie-link`，形如 `mlk_…`），随中继协议 3 的 `hello`/`key` 消息只共享给同组在线设备；打开 Magpie 里的 **Magpie Link** 页面，点击对端卡片上的「一键绑定 Provider」即可在本机 Magpie 中创建指向 `http://127.0.0.1:3426/<对端设备ID>` 的 Remote magpie 供应商（内部调用 `magpie provider add remote-magpie …`）。
 
 请求链路（A 调 B）：
 
@@ -89,9 +91,11 @@
 - **原始 HTTP 透传**：路径、查询串、请求头、状态码、响应头、请求体/响应体都原样转发；SSE 逐块到达，不整体缓冲；支持任意网关路径（不只是模型 API，也可以访问 `/mcp/...` 等 HTTP 路径）。
 - **一条 WebSocket 多路复用**：每个请求有独立 id；中继为每条路由生成 relay id 并映射回原 id，避免不同设备之间 id 冲突/伪造。
 - **回环监听默认只绑 `127.0.0.1`**：本地映射端口不暴露到局域网；对端插件也不会改本机 Magpie 配置。
+- **一键绑定走官方 CLI**：插件不直接改写 `providers.json` / 网关密钥存储，添加/更新/删除 provider 与注册网关密钥都调用当前 Magpie 可执行文件（`$MAGPIE_EXE`）的 `magpie provider add|set|rm`、`magpie gateway-key add`，运行中的 Magpie 能立即感知配置变化；`providers.json` 仅用于判断是否已绑定和避让 provider id 冲突。
 - **安全兜底**：
   - 中继无鉴权，**分组名就是“房间口令”**——请使用不容易被猜到、不公开的分组名（见安全说明）；
-  - 本机网关鉴权始终由 Magpie 的 gateway key 完成；B 侧插件强制加代理标记，使 Magpie 对隧道请求启用 key 校验；没有有效 key 会被 Magpie 返回 401（已实测，见下文）。
+  - 本机网关鉴权始终由 Magpie 的 gateway key 完成；B 侧插件强制加代理标记，使 Magpie 对隧道请求启用 key 校验；没有有效 key 会被 Magpie 返回 401（已实测，见下文）；
+  - 用于一键绑定的专用网关密钥只保存在本机（`0600` 权限）、只在同组在线设备内存中转发、不写入中继磁盘、不出现在状态日志与页面 `/api/status` 中；页面 `/api/reference` 仅在本机页面携带随机令牌请求时才按需返回含密钥的手工命令。
 
 ---
 
@@ -101,15 +105,21 @@
 magpie-link/
 ├── README.md                     # 本文件（调研结论、部署与使用）
 ├── package.json                  # Magpie 插件清单（仓库根目录即插件包，main 指向 ./index.mjs）
-├── index.mjs                     # 插件入口（Bun 宿主调用 server(input, options)）
+├── index.mjs                     # 插件入口（启动隧道、密钥准备、绑定器与页面服务）
 ├── lib/link.mjs                  # 隧道客户端核心（分组配对、WS 多路复用、分片流式、自动选路、回环监听、取消传播）
+├── lib/magpie.mjs                # 与 Magpie 本体交互：调用 CLI、专用网关密钥管理、一键绑定 Remote magpie provider
+├── lib/page-service.mjs          # 插件本机页面服务（127.0.0.1:3427，令牌/CORS/CSP/Host 校验 + 面板 API）
+├── lib/paths.mjs                 # Magpie 配置目录解析
+├── page/                         # Magpie 页面落地页（bridge 跳转到页面服务）
+├── ui/                           # 面板前端（纯静态 HTML/CSS/JS，无构建步骤、无第三方依赖）
 ├── docs/PLUGIN.md                # 插件安装与配置说明
 ├── relay/
 │   ├── server.mjs                # 零配置公网中继（单文件 Bun，仅 WebSocket + /healthz，按 group 分房间）
 │   ├── Caddyfile.example         # Caddy HTTPS/WSS 反向代理示例（推荐）
 │   └── magpie-link-relay.service # systemd 单元示例
 └── test/
-    └── link.test.mjs             # 端到端测试（假 Magpie 网关 + 真中继 + 真插件核心）
+    ├── link.test.mjs             # 隧道端到端测试（假 Magpie 网关 + 真中继 + 真插件核心）
+    └── app.test.mjs              # 密钥共享、一键绑定、页面服务 API/安全与插件入口测试
 ```
 
 ---
@@ -205,17 +215,17 @@ curl https://relay.example.com/healthz
 
 ## 五、两台电脑上的配置
 
-前提：两台电脑都要装 Magpie（版本支持 `magpie lan tunnels` 与 Remote magpie，本机验证版本 `v0.1.7909`），并且 **Magpie 本体要一直运行**（桌面端应用打开，或服务器上 `magpie serve` / `magpie daemon install`）。插件宿主是 Magpie 的子进程，Magpie 退出则隧道断开。
+前提：两台电脑都要装 Magpie（版本支持 `magpie lan tunnels`、Remote magpie 与插件页面；本机验证版本 `v0.1.7909`），并且 **Magpie 本体要一直运行**（桌面端应用打开，或服务器上 `magpie serve` / `magpie daemon install`）。插件宿主是 Magpie 的子进程，Magpie 退出则隧道断开。
+
+> ⚠️ **升级到 v0.2.0（带页面与一键绑定）时请同步更新中继**：一键绑定依赖中继协议 3（在 `welcome`/`presence` 里转发同组设备的专用网关密钥）。旧版 `relay/server.mjs` 仍可正常转发请求，但不会下发密钥，页面会提示“对端尚未上报专用网关密钥”；把 VPS 上的 `relay/server.mjs` 更新为仓库最新版并重启中继（`sudo systemctl restart magpie-link-relay` 或重启 `bun relay/server.mjs`）即可。**两端电脑的插件也要更新到 v0.2.0**（`magpie plugin update` 或重新 `magpie plugin add ...`）。
 
 ### 1. 安装插件（两台都做）
 
 仓库根目录就是插件包（`package.json` 的 `main` 指向 `./index.mjs`），可以直接从 GitHub 安装：
 
 ```sh
-# 当前仓库是私有的：用 git+ssh 安装（本机需有 blankPen 的 SSH key，已实测可用）
-magpie plugin add git+ssh://git@github.com/blankPen/magpie-link.git
-# 仓库设为 public 后，可以直接用 github: 短写（私有仓库走匿名 tarball 会 404）
-# magpie plugin add github:blankPen/magpie-link
+# 仓库已公开，直接用 github: 短写安装（旧版本 private 时期可用 git+ssh://git@github.com:blankPen/magpie-link.git）
+magpie plugin add github:blankPen/magpie-link
 ```
 
 或者本地 clone 后在仓库根目录安装（原地加载）：
@@ -314,7 +324,24 @@ magpie models | grep company/    # 应能看到 company/... 的模型
 - 三台及以上设备：所有设备写同一个 `group`；互相访问时在地址里加 `/<对端设备ID>` 前缀即可。
 - 如果两台电脑默认生成的主机名恰好相同（很少见），或想固定一个可读的设备 ID，可在插件选项里显式加 `"deviceId": "company"`（注意不能使用 `v1`、`mcp` 等保留名）。
 
-### 6. 插件选项字段
+### 6. 在 Magpie 里打开「Magpie Link」页面：查看状态与一键绑定
+
+两端都更新到 v0.2.0、且中继已更新重启后，Magpie 侧边栏 / 插件页面里会出现 **Magpie Link** 页签（`magpie.page`）：
+
+- **连接状态**：中继是否已连接、分组名、本机设备 ID（可一键复制）、中继地址、本机映射地址（默认 `http://127.0.0.1:3426`）、专用网关密钥是否已在 Magpie 中注册（失败时可点「重试」，会显示具体错误）；
+- **同组设备**：列出同组在线与曾在线设备，显示在线/离线、是否已绑定及对应 provider id；每张在线卡片提供：
+  - **「一键绑定 Provider」**：自动在本机 Magpie 中创建 `Remote magpie` 供应商，指向 `http://127.0.0.1:3426/<对端设备ID>`，密钥使用对端共享的专用网关密钥。provider id 默认取对端设备 ID（冲突时自动加 `link-` 前缀或数字后缀），名称形如 `Magpie Link · <对端设备ID>`。重复点击是幂等的（已绑定则不会重复添加）；若对端更换了密钥/地址，插件创建过的绑定会自动 `provider set` 同步；
+  - **「复制配置参考」**：生成并复制等价的 `magpie provider add remote-magpie <key> url=… id=…` 手工命令（含专用网关密钥，请勿外传），也可以展开在卡片下方手动复制；
+  - **「解除绑定」**（仅对插件创建/管理的绑定显示）：两步确认后调用 `magpie provider rm <id>` 移除。手工在 Magpie Providers 里添加的 Remote magpie 供应商不会被一键绑定页面接管删除。
+
+注意事项：
+
+- 对端卡片提示“尚未上报专用网关密钥”时：确认对端插件已是 v0.2.0 且在线，并确认 VPS 中继已更新到最新版 `relay/server.mjs` 并重启；
+- 专用网关密钥由插件在启动时自动注册到本机 Magpie（名称为 `magpie-link`，保存在 `<Magpie 配置目录>/plugin-data/magpie-link/gateway-key`，权限 `0600`），无需手动执行 `magpie gateway-key add`；如你之前手动给对端发过 key 或手工加过指向同一对端的 provider，页面会识别为已绑定并在绑定时避让 id；
+- 一键绑定本身要求对端已开启 `magpie lan tunnels on`（见上一节），否则调用对端网关时 Magpie 会返回 403/401；
+- 页面服务默认监听 `127.0.0.1:3427`，只接受带随机令牌（由 Magpie 页面服务端注入）的本机页面请求；如端口被占用，可在插件选项里加 `"pagePort": 3437`（任意未占用端口）。
+
+### 7. 插件选项字段
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
@@ -325,6 +352,7 @@ magpie models | grep company/    # 应能看到 company/... 的模型
 | `localGatewayUrl` | ❌ | 本机 Magpie 网关地址；默认从 `MAGPIE_ADDR` 推导，否则 `http://127.0.0.1:3425` |
 | `listenHost` | ❌ | 本地监听地址，默认 `127.0.0.1`（只允许回环地址；确需监听其它网卡要同时设 `allowNonLoopbackListen: true`，不建议） |
 | `allowNonLoopbackListen` | ❌ | 解除 `listenHost` 的回环限制，默认 `false` |
+| `pagePort` | ❌ | Magpie Link 页面本机服务端口，默认 `3427`（仅监听 `127.0.0.1`）；一般不用填，端口被占用时 Magpie 会把新端口注入选项，也可手动指定 |
 
 修改选项后 Magpie 重启插件宿主，新连接在同一分组内接管旧的 `deviceId` 连接（旧连接收到 4001 后不再重连）。
 
@@ -336,15 +364,20 @@ magpie models | grep company/    # 应能看到 company/... 的模型
    - 使用**足够长、随机、不公开**的分组名（例如 `openssl rand -hex 8` 生成的 `3f9a…` 或自定义的冷门名称），不要用 `home`、`test`、`default` 这类易猜名字；
    - 需要“换密码”时，两端同时改成一个新的 `group` 即可；
    - 中继地址本身建议只通过 TLS（`wss://`）提供服务。
-2. **真正的 API 能力仍锁在 Magpie gateway key 上**：即使别人混进了同一分组，要调用 B 的模型仍然需要 B 的 `sk-magpie-key-…`。B 的插件转发时强制加上 `Via: 1.1 magpie-link` 和 `X-Forwarded-For: magpie-link`，让 Magpie 按“来自另一台机器”处理。**必须**在 B 上开启 `magpie lan tunnels on`（或 `magpie lan on`）。实测（本机 Magpie v0.1.7909）：
+2. **真正的 API 能力仍锁在 Magpie gateway key 上**：即使别人混进了同一分组，要调用 B 的模型仍然需要 B 认可的网关 key。B 的插件转发时强制加上 `Via: 1.1 magpie-link` 和 `X-Forwarded-For: magpie-link`，让 Magpie 按“来自另一台机器”处理。**必须**在 B 上开启 `magpie lan tunnels on`（或 `magpie lan on`）。实测（本机 Magpie v0.1.7909）：
    - 直连 `127.0.0.1:3425/v1/models`（无 key）→ `200`（本机应用正常使用不受影响）；
    - 经插件隧道不带 key → `401 "no API key was sent…"`；
    - 经隧道带错误 key → `401 "…is not an enabled magpie gateway key…"`。
    - 在隔离沙盒的 `magpie serve`（`magpie lan tunnels on`、局域网共享关闭、网关只监听回环）上也验证过：直连 `200`；带 `Via`/`X-Forwarded-For` 无 key `401`；带代理头 + 沙盒生成的 gateway key `200`。
 3. **给 B 的 gateway key 最小权限**：可在 Gateway → Gateway keys 里限制可用模型、每日/每月 token 或金额上限、并发数；不再需要时 `magpie gateway-key remove <id>` 立即失效。
-4. **中继可信边界**：TLS 在中继终结，中继进程能看到请求/响应明文；它是你自己的 VPS，不写磁盘、不存数据库。模型 API key、订阅 token 仍在两台电脑的 Magpie 里。
-5. **本地端口只绑回环**：`3426` 默认仅 `127.0.0.1`，局域网其他机器直接访问不到；请勿改 `listenHost` 或设 `allowNonLoopbackListen`。
-6. **插件信任**：Magpie 官方提醒 Bun 插件拥有宿主权限，只安装可信插件；本插件代码完全可见（核心约 950 行），无第三方依赖。
+4. **一键绑定的专用网关密钥共享（请重点留意）**：为了实现“点击即绑定”，每台设备启动时会自动在 Magpie 里注册一把名为 `magpie-link` 的专用网关密钥（`mlk_…`），并随中继协议 3 共享给**同组在线设备**。这意味着：
+   - **分组名现在不仅决定“谁能把流量转发到你的回环端口”，也决定“谁能拿到这把专用网关密钥并调用你的网关”**。请继续把分组名当作口令，使用足够长、随机、不公开的值；不要把分组名发给不信任的人；
+   - 专用密钥只用于 Magpie Link 一键绑定，不会出现在日志、`/__magpie_link/status`、页面 `/api/status`/HTML 中；只有本机页面携带随机令牌调用 `/api/reference` 时才会按需返回含它的手工命令；
+   - 中继只在内存中转发密钥（不落盘），但在明文 `ws://` 下中继及链路可见；正式部署请用 `wss://`；
+   - 如不再需要跨设备一键绑定，可在 Magpie 的 Gateway → Gateway keys 里停用/删除 `magpie-link` 这把 key（或直接不使用页面绑定）；也可在 Gateway keys 里为它单独设置模型/额度/并发上限。
+5. **中继可信边界**：TLS 在中继终结，中继进程能看到请求/响应明文（包括协议 3 的专用网关密钥）；它是你自己的 VPS，不写磁盘、不存数据库。模型 API key、订阅 token 仍在两台电脑的 Magpie 里。
+6. **本地端口只绑回环**：`3426`（隧道）与 `3427`（页面服务）默认仅 `127.0.0.1`，局域网其他机器直接访问不到；请勿改 `listenHost` 或设 `allowNonLoopbackListen`。页面服务还有独立的 Host/Origin 校验与每次启动随机生成的页面令牌（`x-magpie-link-token`），防止其它网站通过 DNS rebinding 或跨源请求调用本机绑定接口。
+7. **插件信任**：Magpie 官方提醒 Bun 插件拥有宿主权限，只安装可信插件；本插件代码完全可见（`index.mjs`、`lib/`、`page/`、`ui/`，无第三方依赖）。
 
 ---
 
@@ -356,7 +389,9 @@ magpie models | grep company/    # 应能看到 company/... 的模型
 - 支持普通 HTTP/SSE 流式响应（包括长时间推理的 SSE、大响应体分片）；**不支持 WebSocket 升级的端点**（Magpie 的 Remote magpie 自身也是走 HTTP/SSE，不是 WebSocket）。
 - 请求体在插件内存中完整接收后再转发，单请求上限 **64 MiB**；响应流式转发，无全量缓冲；单 WebSocket 帧 96 KiB 原始数据（base64 后约 128 KiB）。
 - 不是完整 HTTP 反向代理：不转发 Upgrade（WebSocket）、不处理 HTTP/2 专属特性；常见方法、查询串、常见头部、多值 `Set-Cookie` 都支持（有测试覆盖）。
-- 没有独立的页面状态面板；目前通过 `magpie log` / 日志、`curl http://127.0.0.1:3426/__magpie_link/status`、或 `curl <中继>/healthz` 查看状态。
+- 页面与一键绑定需要两端插件和 VPS 中继都为 v0.2.0+（中继协议 3）；旧版中继/旧版对端仍可正常隧道转发，但页面会提示对端未上报专用网关密钥，无法一键绑定（仍可使用「复制配置参考」配好后手动添加，或在升级后重试）。
+- 插件宿主找不到 Magpie 可执行文件（`MAGPIE_EXE` 未设置且常见安装路径不存在）时，专用网关密钥注册失败并会在页面与日志里显示错误；此时自动绑定不可用，需要从 Magpie 桌面端/正常安装环境运行插件。
+- 页面服务默认端口 `3427` 若被其他程序占用，插件会记录告警但不影响隧道本身；请在插件选项里设置 `"pagePort"` 换一个端口。
 - 公司网络若限制出站连接，需要能出站访问 VPS 的 443（WSS）；如果必须经企业 HTTP 代理，当前 WebSocket 客户端未显式支持代理环境变量（Bun WebSocket 直连），可能需要用允许直连的网络或后续加代理支持。
 - 同一台电脑开多个不同 `deviceId` 的实例不受支持（插件宿主每个 Magpie 实例只启动一份）；同一分组内同一 `deviceId` 重连采用“新连接接管旧连接”。
 - 本机回环监听端口在宿主重启的极短时间内可能仍被旧宿主占用（旧宿主还在收尾请求时），插件会每秒重试绑定，无需手工干预。
@@ -369,10 +404,13 @@ magpie models | grep company/    # 应能看到 company/... 的模型
 ### 自动化测试
 
 ```sh
-# Bun 1.3.5 和 Magpie 自带的 Bun 1.5.0 均已跑通：17 pass / 0 fail
+# 全部测试：40 pass / 0 fail（17 个隧道端到端 + 23 个密钥共享/一键绑定/页面服务/入口测试）
+bun test
+# 也可只跑单个文件
 bun test test/link.test.mjs
+bun test test/app.test.mjs
 # 用 Magpie 自带的 Bun 运行时（路径换成你机器上 magpie-bun 的实际位置）
-~/.config/magpie/runtimes/bun/1.5.0/magpie-bun test test/link.test.mjs
+~/.config/magpie/runtimes/bun/1.5.0/magpie-bun test
 ```
 
 覆盖：
@@ -389,6 +427,13 @@ bun test test/link.test.mjs
 - 对端离线返回 `502 peer_offline`，同组同设备重新上线后自动恢复；
 - 客户端中断请求后取消信号经中继传到对端网关（对端观察到 abort）；
 - 畸形 JSON / 未知类型消息不会拖垮中继。
+- 中继协议 3：同组在线设备间转发 `gatewayKey`、`key` 更新/清空、离线清理、不同分组隔离、旧客户端兼容；`startLink.setGatewayKey`/`peers()` 同步与撤销，status 不含密钥明文；
+- 专用网关密钥管理：随机 `mlk_` 密钥、`0600` 落盘、调用 `gateway-key add --key`、重复注册（`already has key`）视为成功、失败冷却与强制重试、非法旧文件重建；
+- 一键绑定：`snapshot` 不泄露密钥、在线/离线/托管/外部 provider 识别、`provider add/set/rm` 参数与调用、重复点击幂等、并发点击串行只添加一次、provider id 冲突避让、对端未上报密钥/离线/未连接/自己/非法 ID 的错误码、CLI 失败 502 与已存在兜底、解除绑定仅限托管项、`reference` 按需生成含密钥命令；
+- 页面服务：令牌注入与随机令牌校验、Host 防 DNS rebinding、Origin/CORS 预检（`Origin: null` 沙盒 frame、拒绝其他网站）、CSP 安全头、静态资源、`/api/status|bind|reference|unbind|retry-key` 全流程、方法/Content-Type/JSON 校验、端口占用报错；
+- 插件入口 `startApp` 与 manifest：`pagePort` 传递、密钥准备同步到 link、页面 API 驱动绑定、端口占用不阻塞隧道、`package.json` 的 `magpie.page` 声明与落地页 bridge 跳转；
+- 用真实 Magpie CLI 在**隔离临时配置目录**（`XDG_CONFIG_HOME` 指向临时目录）验证过命令形态：`gateway-key add magpie-link --key <mlk_…>` 写入 `caller-keys.json`（重复添加输出 `Another gateway key already has this key`）；`provider add remote-magpie <key> url=… id=… name=…` 生成的 provider 字段为 `chat/responses/decide = <url>/v1`、`anthropic = <url>`，`provider set`/`provider rm` 均可正常更新/移除（未改动本机真实 Magpie 配置）；
+- 用无头 Chrome 对页面做了交互冒烟：一键绑定、复制配置参考、两步解除绑定、中英文与深浅主题渲染均正常，无控制台错误（CSP 无违规）。
 
 ### 真实 Magpie 验证
 
@@ -408,10 +453,10 @@ bun test test/link.test.mjs
 
 ## 九、后续可以做的增强
 
-- 增加 Magpie 页面插件（`magpie.page`）做状态面板 / 分组配置表单 / 一键复制 Remote magpie 地址；
+- 在页面里直接编辑分组名 / 中继地址等插件选项（目前改选项仍通过 `magpie plugin options` 或 Magpie 插件设置页）；
 - 中继增加端到端加密（插件间 E2E，中继只看密文）；
 - 对 WebSocket 升级类端点提供隧道支持；
-- 如需要，可让插件在分组内自动交换受限网关 key 并自动写入 Remote magpie provider（当前保持手动在 Magpie 里发 key，边界更清晰）。
+- 多设备 provider 模型列表/额度状态在页面上展示。
 
 ---
 
