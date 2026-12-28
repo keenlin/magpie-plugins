@@ -42,7 +42,7 @@ magpie plugin add github:<owner>/magpie-IQTest
 
 ## 界面
 
-插件现在自带两块原生风格界面：
+在「插件 › 降智检测」看板右上角点击「设置」。修改后点击「保存设置」，等提示已保存，再点「返回看板」查看新配置。也可以从「设置 › 插件」打开同一张表单。
 
 1. **Settings 表单面板**（`magpie.panels`，位于 `Settings › Plugins` 标签页，源码在 `ui/settings.html`）：通过 `magpie.permissions: ["providers:list"]` 读取 Magpie 供应商列表供用户单选目标供应商（≤6 个展示图标按钮，>6 个自动切下拉框），下方「测试模型」下拉框跟随所选供应商联动（并保留「手动输入其他模型」；受 Magpie 面板沙盒 `connect-src 'none'` 限制，面板不能直连网关 `/v1/models`）。
 2. **账号状态看板**（`magpie.page` + 本地回环服务 `service.js`，源码在 `page/`）：在侧边栏 Plugins 分组多出「降智检测」页面，会通过 `GET /api/models?provider=<id>` 实时读取网关 `/v1/models` 供用户挑选重测模型，查看每个账号的今日状态、最近回答摘要、下次重测时间，并支持「立即重测」「解除延后」和「清空延后记录」（默认监听 `127.0.0.1:3527`，可通过 `boardPort` 修改，支持桌面端与 `magpie web` 反向代理）。
@@ -136,8 +136,8 @@ git push origin v0.1.0
 
 - `package.json`：Magpie 插件清单（声明 `main` 看板服务、`magpie.middleware`、`magpie.hooks`、`magpie.panels` 与 `magpie.page`）。
 - `service.js`：OpenCode 兼容宿主入口，启动仅监听本机回环的状态看板服务。
-- `ui/`：`Settings › Plugins` 表单配置面板（外部脚本 + `--magpie-*` 主题变量，符合沙盒 CSP）。
-- `page/`：账号状态看板引导页与界面页面（桌面直连与 `magpie web` 代理双兼容）。
+- `ui/`：看板引导脚本和共用的降智检测设置表单。
+- `page/`：账号状态看板（支持桌面直连和 `magpie web` 代理）。
 - `iqtest.middleware.js`：自包含的 `moejs` 网关中间件。
 - `iqtest.hooks.js`：Bun 异步请求钩子与探针调度入口。
 - `lib/config.js`：选项规范化与目标账号/模型匹配。
