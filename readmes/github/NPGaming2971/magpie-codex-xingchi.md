@@ -62,6 +62,10 @@ node --test --test-force-exit --test-timeout=60000 test/plugin.test.mjs test/t3.
 
 152 offline tests (fake `codex` fixtures and 127.0.0.1 mocks; no network). Run files explicitly — never bare `node --test`. `npm run check` runs `node --check index.mjs`.
 
+## Docs
+
+Architecture, xingchi constraints, Codex 0.180.0 reference, Magpie plugin contract, prior art and evidence: [docs/README.md](docs/README.md).
+
 ## Notes
 
 - xingchi caps a session at ~100 model replies; `maxRelayTurns` re-anchors before that. If `xingchi-turn-guard` lists `xingchi-codex`, remove it.
