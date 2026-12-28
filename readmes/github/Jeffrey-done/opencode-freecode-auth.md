@@ -134,6 +134,10 @@ node test/translate.test.mjs   # 翻译层 / DPoP / 指纹单测
 
 ## 更新记录
 
+- v0.1.15（2026-12-29）：信封等待内层状态延长至 180 秒（晚到 401/429/版本错误仍走统一恢复）；错误体限长 8KB；529/503 无提示也退避重试；用量统计改每进程独立文件、读取合并，防多进程覆盖。conversation ID 本就是每请求新建。
+
+- v0.1.14（2026-12-29）：hollow 第二轮全面审计后修 P0 三条+多项 P1/P2。失败不再假成功（非流式上游报错/断流返回 502 错误响应，流式发结构化 error 事件、不发正常 finish/[DONE]、不计成功用量）；下游取消一路传到上游 reader；上游 15 分钟无字节判定挂死收尾；message_stop 到达即完成不等 EOF；工具参数 chunk 统一 ID；stream_options.include_usage 时单独 usage chunk；统计文件结构守卫；回调解析异常守卫；slow_down 间隔只增不减；请求体校验 400。
+
 - v0.1.13（2026-12-29）：hollow 审查 P1/P2 全修。取消可中断限速退避、abort 不再报 502、renew/release 串行化；refresh 结果保留 60 秒供迟到 401 复用、清旧 refreshToken 字段；限速重试独立计数、Retry-After 支持 HTTP-date、等待超 60 秒不提前重试；SSE 解析支持 CRLF 与多行 data；chunk id/created 每轮稳定、未知工具索引不串线、初始 tool input 带上；tool_choice none 不发工具、thinking budget 严格小于 max_tokens、未知模型不静默降级；登录回调 state 不匹配忽略、超时关监听、设备轮询 slow_down 加间隔；用量统计 tmp 唯一名。去掉重复的 SSE 注释保活，只留 reasoning 心跳。
 
 - v0.1.12（2026-12-29）：修复 rc.2045 新门——带 resumable 头被服务端以 Invalid resumable attempt payload 拒绝，对话发出去一直不回复；改为只带 inference-progress + attention 头实测直通。另采纳 hollow 审查 P0：流异常/取消也归还并发槽（不再挂 flush）、无 message_stop 的提前 EOF 不再假成功、信封迟到错误改 type:error 格式可被识别。桌面版本头升 rc.2045。
