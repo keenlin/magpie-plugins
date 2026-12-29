@@ -51,11 +51,11 @@ magpie plugin login rainyun
 
 1. 登录 [雨云控制台](https://app.rainyun.com/)，进入 **AI 大模型 → API Key 管理**。
 2. 创建密钥（可选择基础版 / 专业版、单 Key 额度上限及模型白名单），复制生成的 `sk-…` 密钥。
-3. 在 Magpie 的 **Providers → 雨云 AI (Rainyun)** 中添加账号并粘贴密钥。
+3. 在 Magpie 的 **Providers → 雨云 AI** 中添加账号并粘贴密钥。
 
 ## 插件选项
 
-可在 Magpie **Plugins → 已安装 → 雨云 AI (Rainyun) → Options** 中配置：
+可在 Magpie **Plugins → 已安装 → 雨云 AI → Options** 中配置：
 
 ```json
 {
