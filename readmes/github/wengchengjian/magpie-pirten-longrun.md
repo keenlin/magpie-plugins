@@ -229,6 +229,27 @@ npm run quality-slices -- --codex-home /path/to/.codex --out /path/to/quality-sl
 - 输出目录包含 `manifest.json` 和 `slices/<slice-id>.jsonl`；`--apply` 写入后自动执行落盘一致性校验，也可随时运行 `--verify` 独立审计（校验 SHA-256、JSON 合法性、首尾完整性、工具配对、门槛与无重叠）；切片文件含原始对话内容，默认写到 `~/.codex/quality-slices`（位于 Codex 数据目录内，不在仓库或源 sessions/archived_sessions 中）。源 rollout 不会被修改，重复 `--apply` 结果幂等；`--session` / `--limit` 不会覆盖已有其它切片的输出目录，需使用新的 `--out`。
 - 复制/切分 rollout 只生成可审计数据，不会自动在 Pirten 质量页新增真实会话记录；要让切片计入质量，仍需对切片执行真实 Codex/Pirten 调用。
 
+## 本地多仓库批量任务执行器
+
+`scripts/task-runner.mjs` 用于按用户手写的任务清单（`tasks.json`）在自有本地仓库中原地批量执行 `codex exec` 开发、重构、补测任务；默认干跑，传入 `--apply` 才会真正执行：
+
+```bash
+# 方式 1：手写/生成任务清单
+npm run task-runner -- --init-sample tasks.json
+npm run task-runner -- --tasks tasks.json
+npm run task-runner -- --tasks tasks.json --apply --concurrency 2
+npm run task-runner -- --tasks tasks.json --apply --retry-failed
+
+# 方式 2：自动扫描本机自有项目根目录（无需手写 tasks.json）
+npm run task-runner -- --scan-repos D:\workspace --preset audit --exclude crawler --out tasks.json
+npm run task-runner -- --scan-repos D:\workspace --preset tests --clean-only --apply --concurrency 2
+```
+
+- **自动发现与预设生成（`--scan-repos`）**：自动扫描本地目录下的 git 仓库，探测技术栈与测试命令（`npm`/`pnpm`/`bun test`、`cargo test`、`go test ./...`、`pytest`），内置 `audit`（只读审查）、`tests`（补齐单元测试）、`hygiene`（警告/异常修复）三套双阶段维护预设，支持 `--exclude`、`--clean-only`、`--max-depth`、`--limit` 与 `--out` 导出清单。
+- **同仓互斥、跨仓并行**：支持 `--concurrency 1..8`，不同 `cwd` 仓库可并行执行，同一 `cwd` 仓库自动加锁串行，避免互相改乱工作区。
+- **独立会话 + 可选双阶段复核与验收**：每个任务从全新 `codex exec` 启动；若用户在任务项里显式填写 `followUpPrompt`，第 1 轮成功后会按捕获的 `sessionId` 执行 `codex exec resume` 完成复核；若填写 `verifyCmd`（如 `npm test`），会在任务后自动验收。
+- **断点续跑与错误保护**：每步原子写入 `.task-runner-state.json` 并生成带 `codex resume <id>` 与 `git diff --stat` 的 `task-runner-report.md`；撞 `429`/限流全局指数退避重试，撞 `401`/`403` 立即停止后续任务。
+
 ## 当前取舍
 
 - 只有 API key 登录；没有 OAuth、刷新令牌、额度查询、签到或浏览器登录。
