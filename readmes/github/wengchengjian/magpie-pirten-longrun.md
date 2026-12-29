@@ -48,7 +48,7 @@
 
 ### 250K 上下文
 
-- 发送前按 170K 输入 token 预算估算，估算对中文和代码留出更保守的余量；超过时启用**有损预算裁剪**，把旧检查点展开后重新归档，压缩 reasoning 摘要、工具参数/输出和 `tool_search_output` 工具定义。
+- 发送前按 200K 输入 token 预算估算，估算对中文和代码留出更保守的余量；超过时启用**有损预算裁剪**，把旧检查点展开后重新归档，压缩 reasoning 摘要、工具参数/输出和 `tool_search_output` 工具定义；当历史本身达到 14 轮及以上时，优先通过摘录尾部超大工具输出保住至少 14 轮可见尾部（加上当前回复 ≥ 15 轮），避免长会话被一刀裁破 Pirten 的 15 轮合格线。
 - 固定指令两侧的历史共用一份预算。归档时优先保留首末任务和最近的用户消息，必要时截取超长文本的首尾，并记录省略条数。原生工具调用与结果成对保留。
 - 旧 reasoning 密文、内联图片/媒体和体积过大的内联文本不会继续堆在预算归档里；发往 Pirten 前所有媒体块都会替换为文本占位，避免「本站只收文本」400。
 - 撞到 250K 错误时记录该会话的收紧预算，强制折叠后换别名重试，最多再试 2 次。
@@ -58,7 +58,7 @@
 
 - Magpie 的 unary `/responses/compact` 端点不交给插件 provider；实际链路是 Magpie 让 Codex 在普通 `/responses` 上用 `compaction_trigger` 或标准摘要提示压缩，再由插件接管。`compaction_trigger` 会被放进 `tools: []` 的摘要请求，插件在没有顶层或内联工具声明时识别这类请求；若 loader 直接收到 `/responses/compact`，也走同一处理，不转发给 Pirten。Pirten 不支持原生上下文压缩，因此默认 `compactionMode: "local"` 在本地生成确定性交接摘要；设为 `compactionMode: "model"` 时，会先清理全部压缩元数据、媒体、旧压缩项和工具声明，把历史编码成文本检查点并通过本机 Magpie 网关的普通 `POST /v1/responses` 调用配置的非 Pirten `<provider>/<model>`，再把模型文本包装成 Codex 可消费的摘要响应。路由组或 fallback 回落到本插件时只返回本地摘要，不再转发给 Pirten。上游失败、空回复、不完整响应或异常时回退本地摘要。普通指令中的摘要相关文字按常规对话处理。
 - 历史回放里的 `type: "compaction"` / `compaction_summary` 会展开为纯文本用户消息（支持 `magpie1:` 摘要），`context_management` 中的 compaction 配置和 `x-codex-turn-metadata` 里的压缩标记在出站前移除。
-- Codex 按实际加载的模型目录和客户端设置决定何时压缩。例如，`magpie-models.json` 列出 256,000 tokens、有效比例 95% 时，回合后阈值 `model_post_turn_compact_threshold_percent = 80` 对应约 194,560 tokens。其他自动压缩上限也可能提前触发。插件出站预算单独按 170K 估算。
+- Codex 按实际加载的模型目录和客户端设置决定何时压缩。例如，`magpie-models.json` 列出 256,000 tokens、有效比例 95% 时，回合后阈值 `model_post_turn_compact_threshold_percent = 80` 对应约 194,560 tokens。其他自动压缩上限也可能提前触发。插件出站预算单独按 200K 估算。
 - 撞到 `invalid_vault_reference` / `历史上下文引用无效` 时，清理所有历史引用后沿用原 alias 重试一次；撞到 `Incomplete reasoning settings...` 时，清理 reasoning 项后沿用原 alias 重试一次。每次错误类型最多重试一次，耗尽返回 400 `invalid_request`。
 - 撞到上游敏感内容拦截（`检测到请求包含疑似真实密钥/私钥/凭据`）时，插件已在出站前完成自动脱敏；仍被拦截则在原会话启用更强脱敏重试一次，耗尽返回 400 `invalid_request`。
 - 请求自动确保 `include` 包含 `reasoning.encrypted_content`，保留已有 `include` 项且不重复添加；原样保留 `reasoning` 对象及 `disabled`、`persistent` 等客户端档位。
@@ -155,13 +155,18 @@ magpie plugin options magpie-pirten-longrun off
 | `compactionModel` | `"openkodo/deepseek-v4.1-flash-1214"` | 非 Pirten 的任意 Magpie `<provider>/<model>`（OpenKodo、Capy、路由组等）；仅 `model` 模式生效 |
 | `compactionEffort` | `""` | 可选的摘要模型推理档位；空字符串时不发送 `reasoning` |
 | `compactionPrompt` | Codex 标准压缩提示 | 摘要请求末尾的用户提示，可替换为自定义交接要求 |
-| `maxInputTokens` | `170000` | 普通请求与摘要请求共用的出站输入预算（正整数） |
+| `maxInputTokens` | `200000` | 普通请求与摘要请求共用的出站输入预算（正整数） |
 | `qualityRepairModel` | `"pirten-longrun/gpt-6.3-astra"` | 质量补全使用的 Pirten 模型；只接受 Pirten 自有模型 |
 | `qualityRepairEffort` | `"low"` | 质量补全推理档位，需被所选模型支持 |
 | `qualityRepairPrompt` | 默认池首条短提示 | 单条自定义质量补全提示（未设置 `qualityRepairPrompts` 且修改该项时优先使用） |
 | `qualityRepairPrompts` | 6 条内置只读短提示 | 质量补全随机抽取的只读短任务指令池 |
 | `qualityRepairPromptPrefix` | `"[quality-repair]"` | 追加到追问指令开头的固定前缀，便于 grep 检索；设为 `""` 可关闭 |
-| `qualityRepairTimeoutMs` | `120000` | 单次 `codex exec resume` 超时 |
+| `qualityRepairTimeoutMs` | `120000` | 单次 `codex exec resume` 或后台静默补轮次超时 |
+| `silentFollowupMode` | `"off"` | 空闲静默补第 2 轮开关：`"off"` 关闭、`"subagent"` 仅对编码子代理与 T3 Code 子线程生效、`"all"` 对全部单轮长会话生效 |
+| `silentFollowupIdleMs` | `45000` | 子代理产出最终纯文本回复后的空闲等待毫秒数（10~600000）；期间若收到同会话新请求则自动取消 |
+| `silentFollowupMinAssistants` | `14` | 触发静默补轮次前（含刚完成的最终回复）所需的最少助手轮数（1~98，默认 14 使补轮次后 ≥ 15 轮且 ≤ 99 轮） |
+
+开启 `silentFollowupMode`（如 `"subagent"`）后，插件在返回原始回复给客户端时零阻塞、零修改；仅当会话产出完整纯文本收尾（无工具调用、未截断）、真实用户轮数仍为 1、助手轮数达到阈值且空闲满 `silentFollowupIdleMs` 后，才按 FIFO 串行排队并复用原 `alias`、`tool_choice: "none"` 静默补发 1 条随机只读复核提示（从 `qualityRepairPrompts` 抽取、不写回客户端会话，出站同样走脱敏，每会话最多触发 1 次，且前台有在飞请求时自动顺延）。同时内置**按账号（`keyHash`）隔离的错误码冷却与熔断保护**：前台或静默请求任一端收到 `429` 时按 `max(Retry-After, 60s)` 指数退避（连续 2 次清空该账号待发队列），收到 `401`/`403` 或连续 2 次 `5xx`/网络异常时立即熔断并清空待发队列，直到该账号后续出现正常 `200 OK` 才恢复，绝不往报错接口上盲发。
 
 `compactionModel` 可以是任意非 Pirten 的 Magpie `<provider>/<model>`，直接配置 `pirten-longrun`、`pirten` 或 `pirten-2` 会在加载时报错。摘要请求通过本机回环 `MAGPIE_ADDR` 指向的 Magpie 网关调用，回环请求的本地网关密钥由 Magpie 插件宿主自动补齐。若被路由组或 fallback 再次送回本插件，内部标记会让它直接返回本地摘要，不再触发一次压缩，也不会把摘要请求发给 Pirten。
 
@@ -228,7 +233,7 @@ npm run quality-slices -- --codex-home /path/to/.codex --out /path/to/quality-sl
 
 - 只有 API key 登录；没有 OAuth、刷新令牌、额度查询、签到或浏览器登录。
 - 模型表是静态的；新增模型需要更新 `src/context.mjs` 并升版本。
-- 上游上下文错误边界约为 250K。170K 预算是估算值，固定指令和不可拆分的工具组可能使出站请求超过预算。
+- 上游上下文错误边界约为 250K。200K 预算是保守估算值，固定指令和不可拆分的工具组可能使出站请求超过预算，撞到 250K 时会自动按会话收紧预算并零输出重试。
 - Pirten 不支持原生压缩，插件侧模型摘要与本地回退摘要都保留用户任务、旧摘要、助手结论和部分工具证据；摘要与预算裁剪都有信息损失。`model` 模式会把脱敏后的指令与会话历史发送到所配置的 Magpie 模型供应商。
 - 会话改写只影响发往 Pirten 的请求，不修改客户端的会话文件或服务端已保存的历史。
 
