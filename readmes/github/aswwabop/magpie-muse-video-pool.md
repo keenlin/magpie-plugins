@@ -1,4 +1,4 @@
-# magpie-muse-video-pool
+# Magpie × 叠号 · Muse 视频号池
 
 把**本机 Muse 号池网关**接进 [magpie](https://usemagpie.ai/docs/plugins)，作为其他 agent 的**视频生成模型**。装好之后，magpie 管理的每个 agent（Codex、Claude Code、OpenCode……）都能选到 `muse-video-pool/muse-video` 这个视频模型；magpie 自己的 `/v1/videos`、模型列表（`?kind=video`）和 `generate_video` 工具也都能用它。
 
@@ -49,24 +49,13 @@ magpie 插件运行在 magpie 的 Bun 插件宿主里，只能声明 provider、
 
 如果网关建任务走的是 `POST /v1/videos/generations`，登录时在选项里选那一项即可。
 
-## 安装（在装了 magpie 的电脑上）
+## 安装
 
-```powershell
-# 1. 先启动本机号池网关（叠号侧服务），确认它在监听
-curl http://127.0.0.1:1412/v1/models
-
-# 2. 把插件文件夹加进 magpie（文件夹原地加载，不复制）
-magpie plugin add .\magpie-muse-video-pool
-
-# 3. 登录：填网关 key（网关没设 key 就随便填一个），再填网关地址和建任务路径
-magpie plugin login muse-video-pool
-
-# 4. 确认模型出现
-magpie plugin
-magpie provider models muse-video-pool
-```
-
-然后在 magpie 里把视频生成模型选成 `Magpie × 叠号 · Muse 视频号池 / muse-video`，其他 agent 就能用了。也可以直接调 magpie 网关：
+1. **下载桥**：到桥仓库的 [Release v0.1.0](https://github.com/aswwabop/multi-agent-account-manager-magpie/releases/tag/v0.1.0) 下载对应系统的桥包（Windows：`magpie-bridge-payload-windows.zip`，macOS：`magpie-bridge-payload-macos.zip`）并解压。桥仓库：[aswwabop/multi-agent-account-manager-magpie](https://github.com/aswwabop/multi-agent-account-manager-magpie)。
+2. **在 magpie 装插件**：在 magpie 插件页搜索本插件安装，或用命令行 `magpie plugin add <本仓库地址或本地文件夹>`，然后 `magpie plugin login muse-video-pool`。
+3. **选叠号目录安装桥**：登录时填写叠号安装目录（也可粘贴路径，插件会自动识别根目录），在供应商卡片点「选择叠号目录并安装桥」用文件管理器选根目录，桥会装进叠号目录下的 `magpie-bridge` 子文件夹并带标记清单，只新增这一个文件夹、不改叠号原有文件；卸载时点「卸载桥」整夹删除。
+4. **开桥勾账号**：关掉原版叠号，运行 `magpie-bridge` 文件夹里的桥版程序（与原版共用数据、不用重登，两者不要同时开；macOS 未签名需右键选「打开」），在设置里打开 Magpie 桥开关，勾选要加入号池的 Muse 账号并填单段秒数。建议先只勾一个小号试。
+5. **选账号保存**：回 magpie 插件登录，下拉选账号或叠号分组保存，地址与 token 由插件自动配对，不用复制。其他 agent 选 `Magpie × 叠号 · Muse 视频号池 / muse-video` 即可派活；也可直接调 magpie 网关：
 
 ```powershell
 curl http://127.0.0.1:3425/v1/models?kind=video -H "Authorization: Bearer magpie-test"
@@ -89,7 +78,7 @@ $env:MUSE_VIDEO_POOL_WAIT_MS = "180000"      # 聊天翻译时最长等成片的
 ## 开发与测试
 
 ```powershell
-npm test   # node --test，含一个 mock 号池网关的端到端测试，不需要真账号
+npm test   # node --test，含 mock 号池网关端到端测试（开发附录：scripts/mock-pool.mjs 仅供本地调试，不是正式安装路径）
 ```
 
 改完插件后，在 magpie 应用里把插件关掉再打开即可加载新代码；命令行每次都会重新加载文件夹里的版本。
