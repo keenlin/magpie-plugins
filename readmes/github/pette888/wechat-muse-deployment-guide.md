@@ -4,13 +4,13 @@
 
 在微信里直接和 Muse 聊天。获得授权后，Muse 还能从群聊和私聊里发现与你有关的安排，把重要变化发回你自己的 ClawBot，晚上再给一份日报。
 
-[在喜鹊中安装](https://usemagpie.ai/p/github/pette888/wechat-muse-deployment-guide) · [下载插件包](https://github.com/pette888/wechat-muse-deployment-guide/releases/tag/v1.1.0) · [接入说明](docs/magpie.md)
+[在喜鹊中安装](https://usemagpie.ai/p/github/pette888/wechat-muse-deployment-guide) · [下载插件包](https://github.com/pette888/wechat-muse-deployment-guide/releases/latest) · [接入说明](docs/magpie.md) · [反馈问题](https://github.com/pette888/wechat-muse-deployment-guide/issues/new)
 
 ~~~powershell
 magpie plugin add github:pette888/wechat-muse-deployment-guide
 ~~~
 
-打开喜鹊侧栏的“Muse 微信桥”，就能看本机审阅、脱敏重试、补查进度和技术旁聊回执。已在用的桥继续运行。插件只展示状态，首次配对和选择读取范围在安装工具里完成。
+打开喜鹊侧栏的“Muse 微信桥”，就能看本机审阅、脱敏重试、补查进度和技术旁聊回执。已在用的桥继续运行。侧栏更新不会覆盖已部署的微信桥，后台升级请使用原安装的管理入口。插件只展示状态，首次配对和选择读取范围在安装工具里完成。
 
 ## 第一次接入微信
 

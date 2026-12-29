@@ -3,7 +3,7 @@
 A Magpie gateway middleware and management page that rewrites system prompts and tool names on requests to upstream providers.
 
 - Global rules apply to every provider.
-- Each provider can inherit or replace the global rules independently for system prompts and for tool names.
+- Each provider can add its own rules for system prompts and for tool names. Provider rules run first, then global rules.
 - System prompts support literal substring replacement and regular expressions with capture groups.
 - Tool names support exact-name replacement and keyword replacement inside names. Renamed tools are restored in non-streamed and streamed replies.
 - No runtime dependencies, no build step, and no network access from the page.
@@ -30,14 +30,15 @@ The management page is available under **Plugins → Upstream Redact**. The midd
 
 Open the page and pick a scope:
 
-- **Global** — the default rules for every provider.
-- **A provider** — rules for requests whose final upstream provider has that ID. Route groups use the provider that finally receives the request.
+- **Global** — rules that apply to every provider.
+- **A provider** — extra rules for requests whose final upstream provider has that ID. Route groups use the provider that finally receives the request.
 
-For a provider, each section has a **Use global rules** switch:
+Provider rules and global rules both apply. When both exist for a section, the provider's rules run first, followed by the global rules:
 
-- On: the provider inherits the global rule list for that section.
-- Off: the section gets its own rule list, initially copied from global. It replaces the global list rather than adding to it.
-- An empty local list disables that section for the provider.
+- System prompt rules run one after another, so global rules see text already changed by provider rules.
+- Tool name rules are checked from top to bottom and the first match wins, so a matching provider rule takes precedence over global rules for that tool.
+
+A provider with no local rules (a missing section or an empty list) simply uses the global rules for that section. There is no inherit/replace toggle.
 
 Rules are evaluated from top to bottom. Use the arrow buttons to reorder them.
 
@@ -105,7 +106,7 @@ Per-request state is reset for every provider try, so a failed attempt cannot le
 
 ## Limits and error handling
 
-- Each global or provider section supports 500 rules, including disabled rules. The page retains excess entries from imported options and requires you to reduce the list before saving. The middleware logs a warning and evaluates only the first 500 entries in an oversized section.
+- Each global or provider section supports 500 rules, including disabled rules. The page retains excess entries from imported options and requires you to reduce the list before saving. The middleware logs a warning and evaluates only the first 500 entries in an oversized section. Because provider and global rules are combined, a request can evaluate up to 1000 rules per section (provider rules first).
 - Prompt patterns, literal search text, prompt replacements and tool search text each have a limit of 100,000 UTF-16 code units. Tool replacements are limited to 64 characters.
 - Magpie accepts up to 1 MiB of compact UTF-8 JSON for all plugin options combined. The page checks the size before saving. A failed save keeps your edits available for retry. If loading options fails, reload the page before saving.
 - Each provider attempt has a shared prompt growth budget of 1,048,576 UTF-16 code units. Every match that expands consumes the difference in length. Shortening text does not replenish the budget. A rule exceeding the remaining budget is skipped for that text block, with a log message. Earlier changes remain in effect and later rules still run.
@@ -137,8 +138,8 @@ The page writes the plugin's options in Magpie's `plugins.json`. The shape is:
 }
 ```
 
-- A missing `providers.<id>.prompt` or `.tools` inherits the global list.
-- A present array, including an empty array, overrides the global list.
+- A missing or empty `providers.<id>.prompt` / `.tools` means the provider has no local rules for that section; global rules still apply.
+- A non-empty provider list runs before the global list for the same section.
 - Prompt rules have `id`, `enabled`, `mode` (`substring` or `regex`), `find`, `flags`, and `replace`.
 - Tool rules have `id`, `enabled`, `mode` (`full` or `keyword`), `from`, and `to`.
 
@@ -161,7 +162,7 @@ npm test
 npm pack --dry-run
 ```
 
-The tests cover rule normalization and validation, all four protocols, non-streamed and streamed replies, split Chat tool names, collisions, provider overrides, retries, page constraints, and package metadata. They do not contact Magpie, a provider, or any network service.
+The tests cover rule normalization and validation, all four protocols, non-streamed and streamed replies, split Chat tool names, collisions, provider-plus-global rule ordering, retries, page constraints, and package metadata. They do not contact Magpie, a provider, or any network service.
 
 ## License
 
