@@ -1,6 +1,6 @@
 # Magpie Privacy Ensemble
 
-> 项目版本：`0.3.9`（本仓库 main 第 9 次提交）。
+> 项目版本：`0.3.10`（本仓库 main 第 10 次提交）。
 
 **给 Magpie 的一键式本地隐私模型集成插件。** 从 Magpie 插件市场安装后，打开插件侧边栏中的「隐私集成脱敏」，插件会自动建立隔离的 Python 运行环境、安装全部依赖、下载三路模型和运行时，并把模型路径写入 Magpie 插件选项。用户不需要自己安装 Python、复制模型文件、编辑 JSON 或手动填写权重路径。
 
@@ -52,12 +52,12 @@ AstrLink ONNX 图、外部权重、tokenizer、Privacy Filter Q8、pf-serve ZIP 
 
 ## 档位与硬件
 
-默认自动安装 **strict** 档位，三个检测器全部启用。仓库同时保留 variants/daily、variants/safe、variants/balanced 和 variants/strict 四套 profile 模板。
+默认自动安装 **strict** 档位，三个检测器全部启用。安装器、服务端、页面和推理桥接均正式支持 daily、safe、balanced、strict 四个档位；其中 safe 使用 AstrLink 单模型并降低阈值以提高召回。仓库同时保留四套 profile 模板。
 
 | 档位 | 检测器 | 默认策略 |
 |---|---|---|
 | daily | AstrLink | 低延迟 |
-| safe | AstrLink | 提高快速检测阈值召回 |
+| safe | AstrLink | 降低快速检测阈值，提高召回率 |
 | balanced | AstrLink + GLiNER2 | 速度与检测覆盖折中 |
 | strict | AstrLink + GLiNER2 + Privacy Filter | 更重视检测覆盖，计算和内存开销更高 |
 
@@ -86,6 +86,8 @@ AstrLink ONNX 图、外部权重、tokenizer、Privacy Filter Q8、pf-serve ZIP 
 - 所有推理在本机执行。首次安装会访问上游下载站点；安装完成后推理路径不需要远程模型 API。
 - 插件不会上传输入文本、检测跨度或本机模型权重。
 - 安装器会校验关键下载的 SHA-256，并把安装清单写入 installer-manifest.json。
+- 本机安装页限制为 Magpie 回跳地址，拒绝不透明来源的跨源请求，并禁止被其他网站 iframe 嵌入。
+- 失败重试会保留首次安装所选的 profile 和 accelerator，不会悄悄切换用户设置。
 - 模型下载失败时保留 Hub 缓存和已完成文件；可从插件页面重试。
 - 不会覆盖系统 Python，也不会更改全局 PATH。
 - 不要把真实个人信息、密钥或账号数据作为 issue / 日志附件上传。
