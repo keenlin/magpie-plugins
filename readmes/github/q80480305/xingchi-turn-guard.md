@@ -1,6 +1,6 @@
 # 百轮守护 (`xingchi-turn-guard`)
 
-百轮守护是 Magpie 网关插件。可以为每个供应商独立选择按 token 压缩、按轮数压缩，或按调用轮换会话键。
+百轮守护是 Magpie 网关插件。可以为不同供应商独立配置按 token 压缩、按轮数压缩，或 Pirten 合规保护。
 
 ## 选择策略
 
@@ -8,16 +8,16 @@
 | --- | --- | --- |
 | 按 token 压缩（如 OpenMinds） | Responses 请求的预估上下文超过 26 万 token | 每批折叠约 5 万 token 的早期历史，按需重复 |
 | 按轮数压缩（如星驰） | 模型回复超过 85 轮 | 可选锚点摘要或轻量交接，默认分别保留至少 30 或 12 轮 |
-| 按调用轮换（如 Pirten） | 每满 75 轮回复（默认关闭按时间切分） | 确定性轮换标准 UUIDv7 会话标识（`prompt_cache_key`、`client_metadata` 并联动 `${threadId}` 请求头模板），稳落在 15–100 轮合格区间并留足重试余量；长会话在轮换边界折叠历史且不再因折叠切碎会话 |
+| Pirten 合规保护（仅 `pirten`） | 选中 `pirten` 且启用 Pirten 保护 | 不折叠历史、不改写会话 ID/请求头、不注入提醒；含 `compaction` 项原样透传；默认开启敏感凭据与误复制 `pirten_ref:` 脱敏及可选 65,535 最大输出，长任务配合官方 `HANDOFF.md` 78~80 轮交接 |
 
-在任一策略卡片内点击供应商即可选中。在其他卡片点击同一供应商会切换策略，再点已选标签可取消选择。手填的供应商 ID 也会出现在三张卡片中。升级时保留已选范围，默认将 `openminds` 分到 token 策略、`pirten` 分到调用轮换策略，其余供应商分到轮数策略。
+在「按 token 压缩」或「按轮数压缩」中点击供应商即可选中或切换策略；`pirten` 固定位于「Pirten 合规保护」卡片，不参与历史折叠。再点已选标签可取消选择。手填的供应商 ID 也会自动同步到对应卡片中。
 
 每个供应商只使用一套规则。按 token 压缩仅处理 Responses 请求，Chat Completions 和 Anthropic Messages 请求原样通过。按轮数压缩支持这三种协议。
 
 - 点选供应商或切换策略后自动保存，连续操作会合并写入。看到「已自动保存」后，下一个请求就会使用新配置。
 - 按供应商 ID 匹配时可留空域名。插件会同步已知域名或名称、ID 中可识别的域名。Magpie 未提供的自定义上游地址仍需手动填写。
-- 暂停任一策略会保留分组。总开关和日志设置由三套策略共用；按调用轮换策略会自动轮换会话键，Pirten 携带 Responses `compaction` 项时则为保护服务端 vault 引用而原样透传该请求。
-- `providers` 和 `hostPatterns` 决定生效范围。`tokenProviders` 指定按 token 压缩的 ID（默认 `["openminds"]`），`callProviders` 指定按调用轮换的 ID（默认 `["pirten"]`），其余匹配供应商按轮数压缩。域名匹配独立生效，取消 ID 后如需完全停用，请检查是否仍有域名命中。
+- 暂停任一策略会保留供应商选择。总开关和日志设置由三套保护共用；Pirten 携带 Responses `compaction` 项时为保护服务端 vault 引用而原样透传。
+- `providers` 和 `hostPatterns` 决定生效范围。`pirten` 固定走 Pirten 合规保护，`tokenProviders` 指定按 token 压缩的 ID（默认 `["openminds"]`），其余匹配供应商按轮数压缩。域名匹配独立生效，取消 ID 后如需完全停用，请检查是否仍有域名命中。
 
 > 离线图文版完整手册请直接用浏览器打开同目录下的 [`manual.html`](./manual.html)。
 
@@ -38,56 +38,32 @@
 
 估算会有误差。插件只处理经过网关的请求，不会修改本地会话或重试已失败的请求。若单次输入过大、缺少可折叠的历史或仍超限，可先尝试 `/compact`，必要时用 `/new` 新建会话并分批提供材料。
 
-## Pirten 的单会话 100 次累计调用上限
+## Pirten 合规保护与官方交接方案
 
-v1.3.11 修复「接口代码里有认证头」的两种残留情况。开启脱敏后，插件在发往 Pirten 的上下文副本中整项清理常见认证头（如 Authorization 和 X-API-Key），包括空值及旧版脱敏留下的占位凭据。实际 HTTP 鉴权由网关处理。会话轻提醒按当前轮换段估算助手回复和用户互动次数，历史已结算记录由 Pirten 管理。
+遵循 Pirten 管理员提醒（不建议使用会自动折叠历史消息、改写请求体或篡改会话标识的第三方插件/中间件），**`v1.3.12` 已彻底移除旧版按调用轮换会话 ID、轮换边界历史折叠、质量提醒注入与 `sync-headers` 请求头覆写逻辑**。星驰、OpenMinds、OmniAi 等其他供应商的既有策略完全不受影响。
 
-v1.3.10 默认开启 Pirten 敏感信息自动脱敏（pirtenRedactionEnabled）。开关位于「按调用轮换」，对已启用守护的 pirten 各策略有效。折叠前在请求副本中替换历史文本、指令和工具数据中的常见密钥、令牌、数据库密码与 PEM 私钥。开启日志时仅记录脱敏类别和次数。不会修改网关实际发送的 HTTP 认证头或本地文件。原生压缩请求及带 compaction 的历史仍整包透传，二进制、加密字段不扫描。规则可能漏检或误判，不能代替凭据隔离；若仍报错，请清理敏感内容或新建会话。
+当前插件对 `pirten` 仅保留合规、低侵入保护（均可在「Pirten 合规保护」卡片中独立开关）：
 
-从 v1.3.9 起，「按调用轮换」中的 Pirten 最大输出开关默认开启，仅对供应商 ID 为 `pirten` 的普通 Responses 请求设置 max_output_tokens = 65535，覆盖客户端原值。关闭后保留客户端设置。含 compaction 标记的请求和 /compact 仍原样透传。该值是请求上限，不保证上游一定支持，也不能恢复已经截断的回复或解决 429。
+1. **严守不折叠、不轮换、不注入**：对 `pirten` 永不折叠历史消息、永不修改 `prompt_cache_key` / `client_metadata` 或 HTTP 会话请求头、永不向 `instructions` 注入提醒文本。
+2. **保护 Responses `compaction` 引用（Issue #6）**：任何 `/compact` 请求或 `input` 含 `type: "compaction"` 项的 Pirten 请求都会 100% 原样透传，避免破坏服务端 vault 引用。
+3. **敏感凭据与误复制历史引用脱敏（`pirtenRedactionEnabled`，默认开启）**：在发往 Pirten 的请求副本中清理常见 API Key、Token、数据库密码、PEM 私钥、代码/日志中残留的认证头（如 `Authorization`、`X-API-Key`，含空值与占位凭据）以及误复制进纯文本的 `pirten_ref:` 引用；同时保留 Magpie 原生占位符（`{{...}}`）与 JSON 64 位长整型精度，不触碰 `reasoning.encrypted_content`、二进制字段、实际 HTTP 认证头或本地文件。开启日志时仅记录脱敏类别和次数，不输出明文。规则不能替代凭据隔离，若仍报错请清理敏感内容或新开会话。
+4. **Responses 最大输出 65,535 tokens（`pirtenOutputLimitEnabled`，默认开启）**：仅对 `pirten` 的普通 Responses 请求设置 `max_output_tokens = 65535`；关闭后若无脱敏内容则请求体零改动。含 `compaction` 标记的请求、`/compact` 及非 Responses 协议均原样透传。
 
-Pirten 会按会话标识统计单会话累计调用次数（包括 503 重试、499 中断和子代理并发请求），满 100 次会返回 `本会话累计调用已达 100 次上限`，且不支持原生上下文压缩。Codex Desktop / CLI 除了在请求体携带 `prompt_cache_key` 与 `client_metadata` 外，还会在 HTTP 请求头透传 `Session-Id`、`Thread-Id`、`X-Client-Request-Id`、`X-Codex-Window-Id`、`X-Codex-Turn-Metadata`（旧版 CLI 为 `Session_id`、`Conversation_id`、`X-Codex-Session-Id`）。仅修改 `prompt_cache_key` 后缀无法阻断旧请求头继续累计计数。
+> **Pirten 合格率与官方交接建议**：
+> 1. 长任务请配合 Pirten 官方会话交接方案（[`https://free.pirten.com/handoff`](https://free.pirten.com/handoff)），在接近 **78~80 轮**或 **180K~200K tokens** 时写入 `HANDOFF.md` 并开新会话衔接，避开单会话 100 次调用上限。
+> 2. 每个独立会话在同一窗口完成端到端开发与验证，满足 **15–100 轮助手/工具回复**、**≥2 轮真实用户互动**并等待回复完整结束。并行使用子代理时各自负责独立模块，不要重复派发同一任务或相同提示词。
+> 3. 遇到额度提示或 `429` 时先查看 `/usage` 并稍等后重试；若持续每次立即 `429`，停止连续重试并保存报错截图供 Pirten 排查。
+> 4. Pirten 仅支持 OpenAI Responses 协议（`/v1/responses`）与纯文本，不支持图片输入；图片任务请改用支持图片的供应商。关闭客户端自动压缩且不要对 Pirten 使用 `/compact`。
 
-群置顶公告的规则有过渡：12 月 25 日曾宣布近 20 条窗口内「廉价纯短对话同比例豁免」，12 月 27 日又预告约 12 月 28 日 04:20 切换按实际用量权重的通过率。管理员没有在群里公布新权重公式；此前邮件/面板规则仍明确列出每个独立会话的最低互动要求。因此插件保留保守提醒，不把任何短会话说成必然豁免。12 月 25 日公告还推荐 `https://api.pirten.com` 作为高速 Responses/WebSocket 线路，并将 `free.pirten.com` 保留为备用；这属于 Magpie 供应商连接配置，不由本插件改写。
-
-在「按调用轮换」中选择 `pirten` 后，插件会在多 VM 池下按稳定轮数步长（默认每 `75` 轮，`callRotateMinutes = 0` 默认关闭时钟切分；若手动开启定时兜底也会在当前段满 15 轮前暂缓切换）确定性生成全新 RFC 9562 UUIDv7，同步替换 `prompt_cache_key` 与 `client_metadata` 中的会话字段（保留其余元数据并隔离不同子代理线程）。这能降低过早切分和单会话累计调用触顶的风险，但不保证 Pirten 判卷通过：每个实际会话仍需满足 **15–100 轮助手回复**、**≥2 轮有效用户提问**，并完整结束；插件不会合并独立会话，也不能代替用户发起有效提问。
-
-Codex 压缩可能让可见轮数归零。对于除 Pirten 外按调用轮换的 Responses 供应商，插件会用最新的 `compaction` 项区分压缩前后的会话，优先使用 `encrypted_content`，缺失时使用该项 ID。同一标记下继续按原步长轮换。Pirten 的 `compaction` 项可能带有服务端 vault 引用，改写会话元数据或缓存键会使引用失效；因此任何携带该项的 Pirten 请求都会在统计、折叠、会话 UUID 和缓存键改写前原样透传。该请求暂不执行本插件的调用轮换/折叠；不含 `compaction` 的后续请求仍按正常策略处理。日志会记录安全透传事件，不输出对话正文或加密内容。
-
-同时，长会话折叠点严格对齐到轮换边界且**不再因折叠触发切换会话 ID**（默认每段稳定保留 `20..94` 轮完整上下文，遇到超大工具输出超过 `24` 万 token 触发紧急兜底时最小保留下限锁定为 `15` 轮，且修正了 `encrypted_content` 导致的 token 高估误折叠），折叠时会过滤过期提醒并去重重复的开发者指令，同时优先保留早期真实用户提问以帮助满足 **≥2 轮有效用户提问** 的合格条件。沿用 `v1.3.0`/`v1.3.1` 旧默认（`15` 分钟 / `20` 轮）以及 `v1.3.2` 旧默认（关闭定时切分 / `60` 轮）的配置会在运行时和面板中自动迁移到新推荐值。
-
-> **Pirten 合格率使用建议**：
-> 1. 每个独立会话尽量完成 **15–100 轮助手/工具回复**并包含 **≥2 轮有效用户提问**，避免单轮发问即结束。子代理本身允许使用，但每个独立子会话单独计分；尽量将完整长任务交给子代理，不要把短活频繁拆开，也不要向多个子代理派发重复任务或相同提示词。
-> 2. 等待模型输出完整结束后再取消、关闭或重试，避免中途断流（`499`）或截断触发「回复未完整结束」。
-> 3. 可并行使用子代理，但请给各代理分配不同的完整模块；不要复制同一提示词并行下发。按 Pirten 管理员最新回复，免费站无需绑卡、不按固定金额扣额度；额度提示或 `429` 通常属于短期并发/限流保护，先查看 `/usage`，稍等后重试。管理员称 14:21 已修过一轮额度预占异常；若仍持续每次立即 `429`，不要连续重试，请保存报错截图供 Pirten 排查。该答复没有要求降低 `max_output_tokens`，插件不再主动建议调整它。
-> 4. Pirten 仅支持 OpenAI Responses 协议（`/v1/responses`）和纯文本，不支持图片/视觉输入；不要通过插件自动删图来规避拒绝，图片任务请改用支持图片的供应商。Pirten 会扫描会话上下文和历史记录；怀疑误判时，发邮件申诉前先将真实密钥打码。
-> 5. 群管理员提到计划切换「按实际用量权重」通过率，但未在相关答复中披露权重公式。插件仍按已明确的单会话最低条件提示，不推测新算法或保证通过率。
-
-`v1.3.6` 更新 Pirten 专属 429 指引：按管理员最新回复，不再把大 `max_output_tokens` 作为常见原因或建议用户调低；改为先查看 `/usage`、等待后重试，持续立即 429 时停止连续重试并留报错截图。管理员称 14:21 已修过一轮额度预占异常，但插件不会保证所有限流都已消失，也不能读取 `/usage` 或判断服务端实际状态。此前的子代理规则、Responses 纯文本边界及其他供应商配置保持不变。
-
-`v1.3.7` 修复 Codex 原生 Responses 压缩后可见轮数归零、会话轮换可能复用旧会话 ID 的情况。`v1.3.8` 针对 Issue #6 的 Pirten `invalid_vault_reference`：只要 Pirten 请求输入含 `type: "compaction"`，便跳过该请求的全部插件守护处理并原样透传，避免重写引用关联的会话元数据或缓存键；其他供应商仍保留 v1.3.7 的压缩后会话区分行为。
-
-为确保透传的 HTTP 会话头也一并切换且无原 UUID 残留，首次启用后需执行一次请求头模板同步（支持热加载，无需重启 Magpie；也可在「百轮守护」面板的「按调用轮换」卡片内一键复制命令）：
+**从旧版升级的用户**：`v1.3.12` 不再需要也不再提供 `sync-headers`。如果你此前在旧版本中执行过 `sync-headers`，请运行一次以下命令清理残留的 8 个 `${threadId}` 请求头模板，恢复原生会话透传：
 
 ```bash
-# 本地目录安装：一键同步当前配置的按调用轮换供应商（默认 pirten）
-./ctl.sh sync-headers pirten
-
-# 或 GitHub 安装（跨平台通用）：直接调用 Magpie 原生命令
-magpie provider set pirten \
-  'header.Session-Id=${threadId}' \
-  'header.Session_id=${threadId}' \
-  'header.Conversation_id=${threadId}' \
-  'header.Thread-Id=${threadId}' \
-  'header.X-Codex-Session-Id=${threadId}' \
-  'header.X-Client-Request-Id=${threadId}' \
-  'header.X-Codex-Window-Id=${threadId}:0' \
-  'header.X-Codex-Turn-Metadata={"session_id":"${threadId}","thread_id":"${threadId}","window_id":"${threadId}:0"}'
+# 清理所有供应商上旧版残留的会话轮换请求头（或指定 clear-headers pirten）
+./ctl.sh clear-headers
+./ctl.sh clear-headers pirten
 ```
 
 > 提示：macOS 若终端提示 `command not found: magpie`，可将命令中的 `magpie` 替换为 `/Applications/magpie.app/Contents/MacOS/magpie`（`./ctl.sh` 会自动探测该路径）。
-
-完成后，即使已经撞上 100 次上限的旧会话直接重试也会立即恢复；若日后停用插件，`${threadId}` 会自动回落到客户端原始会话 ID，或执行 `./ctl.sh clear-headers pirten` 一键移除上述模板头。
 
 ## 安装方式
 
@@ -113,7 +89,7 @@ magpie plugin add ./xingchi-turn-guard
 - **从 GitHub 默认分支安装**时，Magpie 检测到新提交后会在「插件 › 已安装」显示更新。可在该页更新，或用 `magpie plugin update` 更新所有可更新的插件。此插件默认手动更新，按需在插件页面开启自动更新。
 - **从 ZIP 或本地目录安装**时，请下载新包并替换原目录中的插件文件。固定到特定提交的安装也不会跟随默认分支更新。
 - **自动审查与短后台请求**：插件只能改写送往供应商的单次请求，不能把 Codex 自动审查/回顾或其他后台请求合并为用户会话，也不能让服务端把它们重新分类。群里有人提到自动回顾出现「用户 2 轮、助手 0 轮」记录，但我们未看到管理员对这一具体来源的答复，不能断定一定由自动回顾造成。若 Magpie/Codex 将这类独立请求路由至 Pirten，它们仍可能成为独立短会话；请检查相应的审查/子代理模型路由，必要时改走其他供应商。不要让插件伪造轮次或静默丢弃请求。
-- **桌面端界面刷新说明**：Magpie 后端会立即热加载修改后的中间件代码，但桌面端对已打开过的插件页会保留 `<iframe>` 缓存（离开页面 10 分钟后才会自动卸载）。本地更新文件后若左侧「百轮守护」页仍显示旧界面，在 **扩展 › 插件** 把「百轮守护」先关再开（约 2 秒，不断网关），即可立刻看到标题旁的新版本号（如 `v1.3.8`）与最新界面。
+- **桌面端界面刷新说明**：Magpie 后端会立即热加载修改后的中间件代码，但桌面端对已打开过的插件页会保留 `<iframe>` 缓存（离开页面 10 分钟后才会自动卸载）。本地更新文件后若左侧「百轮守护」页仍显示旧界面，在 **扩展 › 插件** 把「百轮守护」先关再开（约 2 秒，不断网关），即可立刻看到标题旁的新版本号（如 `v1.3.12`）与最新界面。
 
 详见 [Magpie 插件更新说明](https://usemagpie.ai/docs/zh/plugins)。
 
@@ -141,9 +117,8 @@ magpie plugin add ./xingchi-turn-guard
 # 切换回「锚点摘要压缩」模式（85 轮触发，保留最近 30 轮）
 ./ctl.sh mode checkpoint 85 30
 
-# 为 Pirten 等「按调用轮换」供应商写入 / 清理 HTTP 会话轮换请求头模板（热加载生效）
-./ctl.sh sync-headers pirten
-./ctl.sh clear-headers pirten
+# 清理旧版残留的会话轮换请求头（仅从旧版升级时按需执行一次）
+./ctl.sh clear-headers
 
 # 生成干净的可分享离线分发包（自动排除 .DS_Store / .git 等无关文件）
 ./ctl.sh pack
