@@ -86,7 +86,7 @@
 
 ## 3. 从 Magpie 插件市场安装、升级与卸载
 
-> 当前 main 版本：`0.2.7`。仓库已带 GitHub Topic `magpie-plugin`，可通过 Magpie 的非官方插件发现入口安装。
+> 当前 main 版本：`0.2.9`。仓库已带 GitHub Topic `magpie-plugin`，可通过 Magpie 的非官方插件发现入口安装。
 
 ### 普通用户：插件市场一键安装（推荐）
 
