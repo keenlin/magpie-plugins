@@ -98,6 +98,21 @@ magpie plugin add github:facron2004/magpie-marvis
 `qimei36` 只是设备标识，不随账号变；同一台机器的所有账号可以共用。
 算法来自 MiraiHub（MIT），署名与许可全文见 [THIRD-PARTY.md](./THIRD-PARTY.md)。
 
+### 在线申请 qimei36（多账号各自独立，可选）
+
+没有 Marvis 客户端、或者想让每个账号用一台独立虚拟设备时，设 `MARVIS_QIMEI36_MODE=openid`：
+插件会按 `originOpenID` 派生固定 MAC（`sha256("marvis-local-mac:" + openid)[0:6]`），
+向 `snowflake.qq.com/ola/v2` 在线申请 qimei36，按 openid 落盘缓存
+（`%TEMP%/magpie-marvis-qimei36.json`，可用 `MARVIS_QIMEI36_FILE` 覆盖）。
+同一台机器上的多个账号各自一台虚拟设备，重启不换指纹。
+
+- 首次申请约 300–600ms，之后命中缓存 1ms
+- 2026-12-20 实测：纯 JS 在线 qimei36 + 纯 JS uskey 连续 28 轮全部 200（无 403/4100404）
+- 默认（不设该变量）仍是上面的固定 qimei36；在线申请只作为本地取不到时的最后兜底
+- 需要能访问 `snowflake.qq.com`；失败时自动回退到原有取值顺序（失败后 5 分钟内不重试，避免每条请求都等满超时）
+- 不想让插件访问 `snowflake.qq.com` 就设 `MARVIS_QIMEI36_ONLINE=0`：完全不联网，只用本地取值 + 已有缓存
+- 协议实现来自 [@zhuweiyou/magpie-marvis-fallback](https://www.npmjs.com/package/@zhuweiyou/magpie-marvis-fallback)（MIT），署名见 THIRD-PARTY.md
+
 旧的 `beacon_napi.node` / `beacon_wrapper.dll` 现签路径仍在，`MARVIS_USKEY_LOCAL=0` 可回退；
 但 2026-12-18 实测那条路已经出不了能过风控的票。`native/` 里的 DLL 不随本仓库分发。
 
@@ -145,6 +160,38 @@ magpie plugin add github:facron2004/magpie-marvis
 
 > 两个开关都带 `placement: "top"`，所以画在**账号下面、路由上面**（magpie #5269）。
 > 面板（输入框）没有位置字段，只能追加在编辑器末尾；想让它也置顶需要 magpie 上游支持。
+
+## 自定义上游（可选）
+
+默认不设置任何 `MARVIS_UPSTREAM_*` 时，插件仍直连官方 `https://yybadaccess.3g.qq.com/v1`。
+如果本机有官方客户端网关、企业代理或其他 OpenAI-compatible 中转，可以显式改走它：
+
+| 环境变量 | 默认 | 作用 |
+| --- | --- | --- |
+| `MARVIS_UPSTREAM_BASE_URL` | 官方 `BASE_V1` | 自定义 base（要含版本路径，例如 `http://127.0.0.1:18080/v1`） |
+| `MARVIS_UPSTREAM_API_KEY` | 空 | 可选；自定义上游的 `Authorization: Bearer …` |
+| `MARVIS_UPSTREAM_MODEL` | 空 | 可选；发往自定义上游前覆盖请求体里的 `model` |
+| `MARVIS_UPSTREAM_ACCOUNT_HEADER` | 空 | 可选；把当前账号 openid 放进这个请求头 |
+| `MARVIS_UPSTREAM_ACCOUNT_FIELD` | 空 | 可选；把当前账号 openid 放进请求体这个字段 |
+
+例如，本机网关按请求体里的 `_marvis_openid` 选账号：
+
+```powershell
+$env:MARVIS_UPSTREAM_BASE_URL = "http://127.0.0.1:18080/v1"
+$env:MARVIS_UPSTREAM_API_KEY = "你的本机网关 token"
+$env:MARVIS_UPSTREAM_ACCOUNT_FIELD = "_marvis_openid"
+$env:MARVIS_UPSTREAM_MODEL = "deepseek-v4-1-flash-261017"
+```
+
+安全边界：
+
+- 自定义分支**不会**发送 Marvis 专用的 `Ual-Access-*`、`Marvis-*`、`X-Device-GUID` 头，也不会调用本地 uskey 出票；
+  只保留通用 OpenAI-compatible 头、可选 Bearer 和显式配置的账号标识。不要把 `MARVIS_UPSTREAM_ACCOUNT_HEADER` 设成 `Authorization`。
+- `MARVIS_UPSTREAM_ACCOUNT_FIELD` 会拒绝 `model` / `messages` / `input` / `stream` / `tools` / `temperature` / `max_tokens`
+  等 OpenAI 核心字段，非法值会被忽略，请求不会被改坏。
+- 自定义上游只应指向你信任的本机或自有网关。自定义分支不读取、不写入官方直连网关的共享设备/账号冷却；
+  它返回的 `4100404` 仍会作为 `503 risk_blocked` 报出，但不会污染官方路径的冷却状态。
+- 环境变量在启动 Magpie 的进程里设置；改完需要重启 Magpie 才能让宿主进程看到。
 
 ## 模型表（2026-12-18 实测重写）
 

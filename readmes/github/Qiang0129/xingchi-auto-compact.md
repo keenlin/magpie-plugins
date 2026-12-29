@@ -60,6 +60,16 @@ Magpie 的异步钩子 `onRequest(body, ctx)` 只提供 `protocol`、`model`、`
 
 ## 安装与配置
 
+### 可视化设置页（推荐）
+
+插件带一个设置页：安装后，Magpie 窗口左侧的「插件」分组里会出现 **星驰自动压缩设置** 标签（也可从 插件 → 已安装 → 星驰自动压缩 的页面入口打开）。页面把常用选项做成表单：启用开关、触发轮数、保留模型项、步长、匹配方式、星驰 URL、摘要模型/超时等，点「保存设置」即写入插件 options，下一个请求起生效。
+
+- 设置页通过 Magpie 的 `magpie.page` 机制运行（`page/index.html` + `page/app.js` + `page/style.css`），用 `_magpie/bridge.js` 的 `magpie.options.get()/set()` 读写本插件自己的 options。
+- 它与「选项」按钮里的 JSON 是同一份数据；「选项」的 JSON 对话框是 Magpie 内置的，插件无法改它，设置页是官方支持的替代入口。
+- 页面在 Magpie 的沙盒里运行，只能加载自己的文件，不能联网；它读取的只有本插件的 options。
+- **摘要模型可下拉选择**：设置页的「摘要模型」会读取本机 Magpie 的 `providers.json` 中已启用的供应商和已选模型，按 `供应商名（id）→ provider/model` 分组列出；也可以继续手动输入。模型目录由插件宿主在加载时写入 `page/models-data.local.js`（已 .gitignore），页面用同目录脚本加载（页面沙盒没有网络，只能读自己的文件）。
+- 设置页有「填入推荐默认」和「重新载入」；高级设置（协议、compaction 参数、深度模式、状态清理、网关超时等）折叠在「高级设置」里。
+
 ### 从 GitHub 安装（推荐）
 
 ```powershell
@@ -176,7 +186,7 @@ sudo docker exec magpie magpie plugin add /config/magpie/plugin-src/xingchi-auto
 
 ```powershell
 cd xingchi-auto-compact
-node --test                      # 58 个单元测试（含 URL 判定、1009 场景、回环摘要、94/95 与 99/100 边界）
+node --test                      # 62 个单元测试（含 URL 判定、1009 场景、回环摘要、94/95 与 99/100 边界、设置页结构、模型目录）
 node scripts/sandbox-check.mjs   # 隔离 Magpie + mock 星驰/mock 摘要的端到端测试
 node scripts/preflight.mjs       # 检查本机网关 + workbuddy-ai 摘要模型（很小的请求）
 node scripts/live-check.mjs      # 真实 weily：100 个模型项 + 标记回忆（消耗少量额度）
