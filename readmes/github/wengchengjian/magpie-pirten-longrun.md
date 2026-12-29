@@ -65,8 +65,9 @@
 
 ### 编码请求校验
 
-- 主会话和编码子代理都必须提供有效输入、编码指令和至少一个可用的编码工具声明（支持顶层 `tools` 与内联 `additional_tools`）。`tool_choice: "none"` 仍是合法请求，只要工具声明完整即可通过。
-- 标题生成、采样、记忆整理、自动审查等后台任务即使带有子代理标记，也会在本地返回 400 `invalid_request`，跳过上游调用和会话状态写入。请在 Magpie 的 Agents 页面为这些任务选择其他模型。
+- 主会话、编码子代理和 Codex 自动审批 Guardian 都必须提供有效输入、编码指令和至少一个可用的编码工具声明（支持顶层 `tools` 与内联 `additional_tools`）。`tool_choice: "none"` 仍是合法请求，只要工具声明完整即可通过。
+- Guardian 会按独立编码子代理放行并隔离自身线程别名；它不会写入主会话别名，也不会触发静默补轮次。其结构化输出约束 `text.format` 原样交给上游，是否执行由上游模型决定。
+- 标题生成、采样、记忆整理、普通审查等后台任务即使带有子代理标记，也会在本地返回 400 `invalid_request`，跳过上游调用和会话状态写入。请在 Magpie 的 Agents 页面为这些任务选择其他模型。
 - 工具调用与工具结果必须按 ID 和类型一一配对。缺少结果、重复调用 ID 或结果类型不匹配时在本地返回 400，待客户端补齐后再在原会话重试。
 
 ### 流式响应
@@ -99,6 +100,12 @@ LongRun 识别 `collab_spawn`、`thread_spawn`、`agent_job` 和 `subagent`。�
 如果 Magpie 开启了单模型自动分组，Codex 实际看到的可能是 `group/auto-gpt-6-3-astra`，而不是 `pirten-longrun/gpt-6.3-astra`。旧版 Magpie 的自动分组会丢失成员的 v1 声明，把该组标成 v2；临时可执行 `magpie group auto skip pirten-longrun` 让插件模型直接暴露为 v1，根治方案是让全 V1 成员的分组继承 v1。
 
 如果领队是 ChatGPT 模型，Codex 仍会密封子代理任务，而 Pirten 无法解密。请在 Magpie 的 Agents 页面开启 **Codex subagents on any model** 并新开线程，或把子代理模型设为 ChatGPT 账号模型；已经密封的旧线程无法恢复，只能从非 ChatGPT 领队重新派生子代理。
+
+### Codex 自动审批 Guardian
+
+Codex 的 `approval_policy = "on-request"` 与 `approvals_reviewer = "auto_review"` 会通过内部 Guardian 会话发起结构化只读审查。LongRun 识别 `thread_source` / `turn_trigger` 为 `guardian_review` 或 `x-codex-guardian: reviewer`，并沿用同一套编码请求校验放行；`x-openai-subagent: guardian` 只有与这些 reviewer 标记同时出现时才作为兼容信号，单独出现仍按后台任务拦截。
+
+如果希望把自动审批与主模型隔离，可在 Magpie 的 Agents 页面把自动审查模型设为非 Pirten 模型（例如 `auto/deepseek-v4.1-flash`），或把 `approvals_reviewer` 改为 `"user"` 退回人工审批。`config.toml` 的 `review_model` 只影响 `/review`，不控制 Guardian 自动审批；Codex 也不会因为 Guardian 收到 400/404 或 5xx/429 就自动切换到另一个模型，插件无法代为完成跨模型回退。
 
 ## 状态目录
 
