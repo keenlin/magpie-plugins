@@ -1,5 +1,9 @@
 # magpie-freecode-auth
 
+> **已停止维护（2026-12-29）**：应 freecode 官方请求，本项目不再维护、不再优化更新，也不再适配其接口变化。仓库仅作历史留存，不保证继续可用。请使用 freecode 官方客户端或官方支持的接入方式。
+>
+> **Unmaintained (2026-12-29)**: at the request of freecode's maintainer, this project is no longer maintained or updated, and will not be adapted to future API changes. Kept for historical reference only; please use the official freecode client or an officially supported integration.
+
 [![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue.svg)](./LICENSE)
 [![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-purple.svg)](https://usemagpie.ai)
 

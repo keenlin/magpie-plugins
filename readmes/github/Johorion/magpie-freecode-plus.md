@@ -1,18 +1,13 @@
-> **本仓库补丁（0.4.2-nas.2）**：基于 [DaBinBinah/freecode-bridge](https://github.com/DaBinBinah/freecode-bridge) 0.4.2，补上服务端 rc.2045 新门要求的 `x-freecode-resumable: 1`、`x-freecode-attention: watching`、ember 头与 `accept-encoding: identity`，修复 403 `desktop_client_required`；`DESKTOP_VERSION` 对齐 `0.1.0-rc.2045`；容器缺少 `/etc/machine-id` 时用 `~/.config/freecode/machine-id` 持久化兜底。
+> **本仓库补丁（0.4.2-nas.2）**：基于 freecode-bridge 0.4.2，补上服务端 rc.2045 新门要求的 `x-freecode-resumable: 1`、`x-freecode-attention: watching`、ember 头与 `accept-encoding: identity`，修复 403 `desktop_client_required`；`DESKTOP_VERSION` 对齐 `0.1.0-rc.2045`；容器缺少 `/etc/machine-id` 时用 `~/.config/freecode/machine-id` 持久化兜底。
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/DaBinBinah/freecode-bridge/main/page/icon.png" width="96" height="96" alt="freecode-bridge">
+  <img src="page/icon.png" width="96" height="96" alt="freecode-bridge">
 </p>
-<h1 align="center">freecode-bridge</h1>
+<h1 align="center">magpie-freecode-plus</h1>
 
-<p align="center">
-  <a href="https://x.com/yedabinbinah"><img src="https://img.shields.io/badge/Follow-%40yedabinbinah-000000?style=for-the-badge&logo=x&logoColor=white" alt="Follow @yedabinbinah on X"></a>
-  <a href="https://github.com/DaBinBinah"><img src="https://img.shields.io/badge/GitHub-DaBinBinah-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub DaBinBinah"></a>
-</p>
-<p align="center">👋 作者 <b>DaBin</b>，欢迎在 X（推特）关注我，第一时间获取插件更新，也欢迎交流和反馈！</p>
 
 把 [freecode](https://freecode.sh) 的免费模型接成 [magpie](https://github.com) / OpenCode
-供应商插件，经 magpie 网关供 Claude Code、DSH、Codex、Hermes 等编程程序使用。
+供应商插件，经 magpie 网关供 DSH、Codex、Hermes 等编程程序使用。
 
 > **Unofficial plugin.** Sign in with your own freecode account and use its funded
 > models (DeepSeek 4.1 Flash, Muse Ember 1.1, Gemini Helium) from any agent that
@@ -38,12 +33,12 @@ Muse Ember 和 Gemini Helium 在部分地区不可用。若返回地区限制 40
 
 ## 安装
 
-使用 ZIP 安装时，先解压到固定目录，在该目录的上一级执行 `magpie plugin add ./freecode-bridge`。已配置过的账号可先运行 `magpie provider test freecode free` 验证。
+使用 ZIP 安装时，先解压到固定目录，在该目录的上一级执行 `magpie plugin add ./magpie-freecode-plus`。已配置过的账号可先运行 `magpie provider test freecode free` 验证。
 
 ```bash
-magpie plugin add github:DaBinBinah/freecode-bridge
+magpie plugin add github:Johorion/magpie-freecode-plus
 # 或本地目录
-magpie plugin add ./freecode-bridge
+magpie plugin add ./magpie-freecode-plus
 ```
 
 ## 登录
@@ -195,14 +190,6 @@ npm test   # 离线测试，无需账号，不消耗额度
 - 数据授权：freecode 账号的 Data licensing 默认开启，建议在
   freecode 设置里关闭后再用插件跑真实代码。
 
-## Author
-
-Made with ❤️ by **DaBin**. Questions, bug reports and ideas are welcome. Say hi on [X](https://x.com/yedabinbinah) or [open an issue](https://github.com/DaBinBinah/freecode-bridge/issues).
-
-- GitHub · [@DaBinBinah](https://github.com/DaBinBinah)
-- X (Twitter) · [@yedabinbinah](https://x.com/yedabinbinah)
-
-作者 **DaBin**，欢迎在 GitHub 或 X（推特）上找我反馈问题、交流想法，我会持续更新。也可以直接[提 issue](https://github.com/DaBinBinah/freecode-bridge/issues)。如果这个项目帮到了你，欢迎点个 ⭐。
 
 ## License
 
