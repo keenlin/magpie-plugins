@@ -6,7 +6,7 @@
 - `当前会话已达 100 轮上限`
 - `当前会话上下文已接近 250K 上限`
 
-它不改写客户端保存的对话，在发往 Pirten 的出站请求上做历史折叠、会话别名轮换、预算收紧和零输出重试，同时清理无效历史引用并补齐推理完整性设置。压缩请求默认可走本地摘要；显式启用 `compactionMode: "model"` 时，会把清理后的文本检查点交给配置的 Magpie 模型生成摘要。
+它不改写客户端保存的对话，在发往 Pirten 的出站请求上做历史折叠、会话别名轮换、预算收紧和零输出重试，同时清理无效历史引用并补齐推理完整性设置。上下文压缩和接近轮次上限时默认生成交接摘要，并在下一个干净用户边界轮换上游会话别名（Codex 客户端会话本身不变）；显式启用 `compactionMode: "model"` 时，摘要可由配置的 Magpie 模型生成。
 
 ## 名称与协议
 
@@ -28,18 +28,19 @@
 
 ## 它如何处理会话边界与恢复
 
-### 100 次累计调用
+### 轮次交接与 100 次累计调用
 
-- 每个账号和线程独立复用会话别名。普通压缩沿用当前会话。远程质量记录缺少可靠的会话 ID，插件不会按轮数或结算时间推断 `pass` 并切换会话。
-- 收到 100 次调用或 100 轮上限时，仅在尚未输出、所有工具调用均已配对且末条对话是真实用户请求时交接一次。新会话首包保留指令，将本地任务摘要和当前请求合成一条用户消息。旧助手回复和工具调用只作为摘要中的文字出现。
+- 每个账号和线程独立复用上游会话别名。压缩请求生成交接摘要后，或累计达到 90 个可见模型轮次时，默认在下一个干净用户边界轮换新 alias；Codex 客户端会话和本地 rollout 保持不变。远程质量记录缺少可靠的会话 ID，插件不会按轮数或结算时间推断 `pass` 并切换会话。
+- 收到 100 次调用或 100 轮上限时，仅在尚未输出、所有工具调用均已配对且末条对话是真实用户请求时交接一次。新 alias 首包保留指令，将交接摘要和当前请求作为新会话输入；旧助手回复和工具调用只作为摘要中的文字出现。
+- 若压缩后或达到 90 轮时仍在工具调用循环，先在原 alias 内恢复最近问答/工具或折叠旧历史，等末条为真实用户请求且工具配对完整时再交接并轮换 alias。
 - 工具执行中触限时返回 400，提示用任务摘要和下一步请求开启新会话。客户端再次发送完整历史时，插件核对交接位置及摘要与请求的指纹，匹配后仅接续交接点之后的对话。无法核实时停止转发。
 - 同步改写 headers、`prompt_cache_key`、`client_metadata`、`metadata` 和嵌套的 `x-codex-turn-metadata`。
 - 保留独立请求 ID、`installation_id` 等无关字段；轮换时移除 `x-codex-turn-state`。
 - 并发请求同时撞限时，只有交接内容一致的请求才能复用同一个新别名。
 
-### 100 轮对话
+### 90 轮交接与折叠兜底
 
-- 整个请求累计达到 90 个可见模型轮次时，按固定指令分段，将旧历史归档为 `user` 检查点。默认目标为最近 15 轮，遇到指令边界或交错工具调用时可能保留更多。
+- 整个请求累计达到 90 个可见模型轮次时，若末条是真实用户请求且工具配对完整，插件会按当前请求建立交接边界并轮换新 alias，首包只保留交接摘要和边界请求。若仍在工具循环或无法建立边界，则按固定指令分段，将旧历史归档为 `user` 检查点；默认目标为最近 15 轮，遇到指令边界或交错工具调用时可能保留更多。
 - 同一会话追加消息时，插件校验上次折叠或裁剪时整份脱敏输入的 SHA-256，复用匹配的归档前缀。原输入被编辑、再次达到轮数或预算上限、需要强制恢复时重新计算。上游的实际缓存命中率还取决于模型、工具、指令和缓存键等因素。
 - 保留工具调用与工具结果的配对，包括 `tool_search_call` / `tool_search_output`；动态 Codex developer 上下文、重复注入的提示和 `<tools>` / `<model_catalog_change>` 通知不会阻断折叠。
 - Codex Responses Lite 的 `additional_tools`（工具声明）固定在请求开头原样保留，不会进入归档；`agent_message` 作为子代理消息随历史归档，不会阻断折叠。
@@ -57,9 +58,9 @@
 
 ### 上下文压缩、无效引用与推理完整性
 
-- Magpie 的 unary `/responses/compact` 端点不交给插件 provider；实际链路是 Magpie 让 Codex 在普通 `/responses` 上用 `compaction_trigger` 或标准摘要提示压缩，再由插件接管。`compaction_trigger` 会被放进 `tools: []` 的摘要请求，插件在没有顶层或内联工具声明时识别这类请求；若 loader 直接收到 `/responses/compact`，也走同一处理，不转发给 Pirten。Pirten 不支持原生上下文压缩，因此默认 `compactionMode: "local"` 在本地生成确定性交接摘要；设为 `compactionMode: "model"` 时，会先清理全部压缩元数据、媒体、旧压缩项和工具声明，按条稳定摘录成功的大工具输出、保留失败输出，再把历史编码成文本检查点并通过本机 Magpie 网关的普通 `POST /v1/responses` 调用配置的非 Pirten `<provider>/<model>`。模型成功后，返回内容会与最多 12000 字符的本地确定性锚点合并，保留首条任务、最新要求、关键结论和诊断行；上游失败、空回复、不完整响应或异常时回退完整本地摘要。路由组或 fallback 回落到本插件时只返回本地摘要，不再转发给 Pirten。普通指令中的摘要相关文字按常规对话处理。
+- Magpie 的 unary `/responses/compact` 端点不交给插件 provider；实际链路是 Magpie 让 Codex 在普通 `/responses` 上用 `compaction_trigger` 或标准摘要提示压缩，再由插件接管。`compaction_trigger` 会被放进 `tools: []` 的摘要请求，插件在没有顶层或内联工具声明时识别这类请求；若 loader 直接收到 `/responses/compact`，也走同一处理，不转发给 Pirten。Pirten 不支持原生上下文压缩，因此默认 `compactionMode: "local"` 在本地生成确定性交接摘要；设为 `compactionMode: "model"` 时，会先清理全部压缩元数据、媒体、旧压缩项和工具声明，按条稳定摘录成功的大工具输出、保留失败输出，再把历史编码成文本检查点并通过本机 Magpie 网关的普通 `POST /v1/responses` 调用配置的非 Pirten `<provider>/<model>`。模型成功后，返回内容会与最多 12000 字符的本地确定性锚点合并，保留首条任务、最新要求、关键结论和诊断行；上游失败、空回复、不完整响应或异常时回退完整本地摘要。路由组或 fallback 回落到本插件时只返回本地摘要，不再转发给 Pirten。生成摘要后记录待交接指纹：下一次请求若末条为真实用户请求且工具配对完整，会轮换新 alias 并以“交接摘要 + 当前请求”开场；若仍在工具循环，则先沿用原 alias 恢复最近问答与工具，等干净用户边界再轮换。普通指令中的摘要相关文字按常规对话处理。
 - 历史回放里的 `type: "compaction"` / `compaction_summary` 会展开为纯文本用户消息（支持 `magpie1:` 摘要），`context_management` 中的 compaction 配置和 `x-codex-turn-metadata` 里的压缩标记在出站前移除。
-- 客户端回传本插件刚生成的摘要时，仅在账号、会话别名和摘要正文全部匹配时补回最近的真实问答及已配对工具记录，跳过客户端已保留的尾部。每个插件实例在内存中最多保留 16 份脱敏记录，每份最多 48K 估算 token，有效期 2 小时。重启后可校验交接指纹，原始问答只能从客户端提供的历史中取得。
+- 客户端回传本插件刚生成的摘要时，仅在账号、会话别名和摘要正文全部匹配时补回最近的真实问答及已配对工具记录，跳过客户端已保留的尾部；该恢复路径主要用于压缩后仍在工具循环的兜底，干净用户边界会直接轮换 alias。每个插件实例在内存中最多保留 16 份脱敏记录，每份最多 48K 估算 token，有效期 2 小时。重启后可校验交接指纹，原始问答只能从客户端提供的历史中取得。
 - Codex 按实际加载的模型目录和客户端设置决定何时压缩。例如，`magpie-models.json` 列出 256,000 tokens、有效比例 95% 时，回合后阈值 `model_post_turn_compact_threshold_percent = 80` 对应约 194,560 tokens。其他自动压缩上限也可能提前触发。插件出站预算单独按 200K 估算。
 - 撞到 `invalid_vault_reference` / `历史上下文引用无效` 时，清理所有历史引用后沿用原 alias 重试一次；撞到 `Incomplete reasoning settings...` 时，清理 reasoning 项后沿用原 alias 重试一次。每次错误类型最多重试一次，耗尽返回 400 `invalid_request`。
 - 上游拦截敏感内容时，插件在原会话先加强脱敏，仍被拦截时再省略旧工具输出（含检查点内的输出）。每步只在正文有变化时重试一次。多次提问时保留最近一次提问后的工具结果，单次长任务保留最后一组工具结果，调用与结果的配对关系始终保留。
@@ -156,11 +157,11 @@ magpie plugin add magpie-pirten-longrun
 
 ## 插件参数
 
-在 **供应商 → Magpie Pirten 长程 LongRun → 编辑 → LongRun · 上下文压缩与质量守卫** 中选择「模型压缩」。在「压缩模型」中可以选预设、选「自定义模型…」填写非 Pirten 的 `供应商 ID/模型 ID`，或选 **「Magpie 路由组…」**。
+在 **供应商 → Magpie Pirten 长程 LongRun → 编辑 → LongRun · 交接摘要与质量守卫** 中选择「模型交接摘要」。在「交接模型」中可以选预设、选「自定义模型…」填写非 Pirten 的 `供应商 ID/模型 ID`，或选 **「Magpie 路由组…」**。
 
 使用路由组时，把 Magpie 路由页上显示的完整 ID（如 `group/summary` 或 `auto/deepseek-v4.1-flash`）填入「路由组 ID」，离开输入框即可自动保存。也可以在终端执行 `magpie groups`，复制输出并粘贴到同一个输入框，再从列表选择。Windows PowerShell 可直接运行 `magpie groups | Set-Clipboard`。面板也能读取粘贴的 `magpie models` 输出、网关 `GET /v1/models` 返回的 JSON 和路由组「复制为文本」的内容。
 
-Magpie 的供应商面板接口目前只允许读取供应商和用量等信息。候选列表来自本次粘贴，刷新列表时重新粘贴即可。面板只把选中的完整 ID 保存到 `compactionModel`，看到「压缩设置已保存」后即可关闭。压缩时 Magpie 按组内最新的规则选择成员，摘要上下文会发送给该成员。路由组成员由 Magpie 决定，面板无法确认成员是否包含 Pirten provider；如果包含，摘要也会发送给该成员，因此请只选择确认不含 Pirten 的组。
+Magpie 的供应商面板接口目前只允许读取供应商和用量等信息。候选列表来自本次粘贴，刷新列表时重新粘贴即可。面板只把选中的完整 ID 保存到 `compactionModel`，看到「交接设置已保存」后即可关闭。生成交接摘要时 Magpie 按组内最新的规则选择成员，摘要上下文会发送给该成员。路由组成员由 Magpie 决定，面板无法确认成员是否包含 Pirten provider；如果包含，摘要也会发送给该成员，因此请只选择确认不含 Pirten 的组。
 
 质量守卫的改动请点击面板内的「保存 LongRun 设置」。空闲追问沿用原会话模型，「质量补全模型」和思考强度供单独运行的 `quality-repair` 脚本使用。
 
@@ -173,10 +174,10 @@ magpie plugin options magpie-pirten-longrun off
 
 | 选项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `compactionMode` | `"local"` | `"local"` 使用原本地摘要，不对外发送会话内容；`"model"` 用配置模型生成摘要 |
+| `compactionMode` | `"local"` | `"local"` 使用本地确定性交接摘要，不对外发送会话内容；`"model"` 用配置模型生成交接摘要 |
 | `compactionModel` | `"openkodo/deepseek-v4.1-flash-1214"` | 直接模型必须是非 Pirten 的 `<provider>/<model>`；也支持自建路由组 `group/<id>` 或自动路由组 `auto/<model>`，仅 `model` 模式生效 |
 | `compactionEffort` | `""` | 可选的摘要模型推理档位；空字符串时不发送 `reasoning` |
-| `compactionPrompt` | Codex 标准压缩提示 | 摘要请求末尾的用户提示，可替换为自定义交接要求 |
+| `compactionPrompt` | Codex 标准压缩提示 | 交接摘要请求末尾的用户提示，可替换为自定义交接要求 |
 | `maxInputTokens` | `200000` | 普通请求与摘要请求共用的出站输入预算（正整数） |
 | `qualityRepairModel` | `"pirten-longrun/gpt-6.3-astra"` | 质量补全使用的 Pirten 模型；只接受 Pirten 自有模型 |
 | `qualityRepairEffort` | `"low"` | 质量补全推理档位，需被所选模型支持 |
@@ -202,11 +203,11 @@ magpie log --path
 
 `action` 记录 `skipped`、`scheduled`、`cancelled`、`deferred`、`sent`、`failed` 以及账号的 `account_cooldown`、`account_blocked`、`account_recovered`。每条事件带模式、来源（`main` / `subagent`）、用户与助手轮次、最低门槛、耗时和 HTTP 状态；低于门槛的跳过记录 `below_min`，也可区分 `above_max`、`multi_user` 和 `empty_prompt`。`session` 与 `account` 只写 SHA-256 摘要前 12 位，不记录原始会话 ID、API 密钥、提示词或对话内容；`silentFollowupMode: "off"` 时不产生日志。
 
-`compactionModel` 可以是任意非 Pirten 的 Magpie `<provider>/<model>`，直接配置 `pirten-longrun`、`pirten` 或 `pirten-2` 会在加载时报错。也可以使用 `group/<id>` 或 `auto/<model>`；路由组成员由 Magpie 决定，插件无法确认组内是否包含 Pirten provider，使用前应确认成员范围。摘要请求通过本机回环 `MAGPIE_ADDR` 指向的 Magpie 网关调用，回环请求的本地网关密钥由 Magpie 插件宿主自动补齐。若被路由组或 fallback 再次送回本插件，请求头和 metadata 中的内部标记会让它直接返回本地摘要，不再触发一次压缩。
+`compactionModel` 可以是任意非 Pirten 的 Magpie `<provider>/<model>`，直接配置 `pirten-longrun`、`pirten` 或 `pirten-2` 会在加载时报错。也可以使用 `group/<id>` 或 `auto/<model>`；路由组成员由 Magpie 决定，插件无法确认组内是否包含 Pirten provider，使用前应确认成员范围。交接摘要请求通过本机回环 `MAGPIE_ADDR` 指向的 Magpie 网关调用，回环请求的本地网关密钥由 Magpie 插件宿主自动补齐。若被路由组或 fallback 再次送回本插件，请求头和 metadata 中的内部标记会让它直接返回本地摘要，不再触发一次压缩。
 
-`qualityRepairModel` 与压缩模型是两个独立参数，只允许 Pirten 自有 provider（`pirten-longrun`、`pirten`、`pirten-2`）和插件已知模型（`gpt-6.3-astra`、`gpt-6.2-sol`）。`openkodo/*`、`capy/*` 或其他未知模型用于质量补全时会在插件加载或脚本解析参数时直接报错；用于压缩则允许。
+`qualityRepairModel` 与交接摘要模型是两个独立参数，只允许 Pirten 自有 provider（`pirten-longrun`、`pirten`、`pirten-2`）和插件已知模型（`gpt-6.3-astra`、`gpt-6.2-sol`）。`openkodo/*`、`capy/*` 或其他未知模型用于质量补全时会在插件加载或脚本解析参数时直接报错；用于交接摘要则允许。
 
-Pirten 不支持原生压缩接口。`compactionMode: "model"` 不调用 `/responses/compact`，也不会发送 `context_management`、`request_kind: "compaction"`、`additional_tools` 或旧压缩元数据；历史会打包为纯文本检查点，因此所配置的 provider/model 不依赖工具定义。压缩请求先按记录独立摘录成功的长工具输出，不随总长度回写旧记录，追加历史时保持已发送检查点的稳定前缀，仅在仍超过硬预算时触发通用兜底裁剪；恢复后的普通会话继续沿用原 `prompt_cache_key`，追加消息复用已发送输入前缀。模型摘要失败、返回空内容或 `status` 不是 `completed` 时仍返回本地确定性摘要，避免会话被一次上游故障卡死。默认 `local` 是为了避免在用户未显式配置前把会话历史发给其他 provider。
+Pirten 不支持原生压缩接口。`compactionMode: "model"` 不调用 `/responses/compact`，也不会发送 `context_management`、`request_kind: "compaction"`、`additional_tools` 或旧压缩元数据；历史会打包为纯文本检查点，因此所配置的 provider/model 不依赖工具定义。交接摘要请求先按记录独立摘录成功的长工具输出，不随总长度回写旧记录，追加历史时保持已发送检查点的稳定前缀，仅在仍超过硬预算时触发通用兜底裁剪；轮换到新 alias 后，后续请求沿用新 `prompt_cache_key` 并复用新会话首包的稳定前缀。模型摘要失败、返回空内容或 `status` 不是 `completed` 时仍返回本地确定性摘要，避免会话被一次上游故障卡死。默认 `local` 是为了避免在用户未显式配置前把会话历史发给其他 provider。
 
 ## Pirten 质量接口脚本
 
@@ -418,7 +419,7 @@ npm run quality-repair
 npm pack --dry-run
 ```
 
-测试覆盖插件选项归一化、压缩模型经本机 Magpie 网关调用、显式压缩路径带工具时接管、Pirten 压缩配置拒绝、子代理压缩拒绝、外指网关回退、自引用防递归、模型摘要脱敏/检查点/回退、质量补全 Pirten 白名单、损坏状态保护、检查点折叠与旧检查点清理、重复 developer 与 `tool_search` 配对、预算压缩与旧归档丢弃、跨固定指令工具组保护、深层不透明引用清理、媒体占位、无效引用/压缩/推理错误恢复、本地压缩摘要与 Unicode 安全截断、字符串压缩提示识别、无 Node `Buffer` 解码、完整 Codex 载体轮换、状态持久化、100 次/100 轮/250K 重试、并发去重、SSE 首帧宽限、停止后续解析、零输出 EOF、读流异常、已输出后不重放，以及批量切片的注入过滤、工具配对、续写/子代理/fork 跳过、幂等与共享输出保护。`task-runner` 另覆盖仓库身份归一化与相对本地 remote、跨轮台账去重、真实双进程仓库锁与失效锁接管、原项目自动提交与树校验、失败后原任务续跑、远端歧义/超时与失败重试质量门、默认产物隔离和工程任务提交。`quality-orchestrator` 覆盖多轮替换与续轮、账号门禁恢复、容器显式授权、在途 PID 持久化、实例锁与过期锁回收、停止统计与累计状态、远端待核退避/耗尽暂停、账号错配暂停、会话 owner 校验、空闲仓库与临时副本回收。
+测试覆盖插件选项归一化、交接摘要模型经本机 Magpie 网关调用、显式压缩路径带工具时接管、Pirten 压缩配置拒绝、子代理压缩拒绝、外指网关回退、自引用防递归、模型摘要脱敏/检查点/回退、质量补全 Pirten 白名单、损坏状态保护、检查点折叠与旧检查点清理、重复 developer 与 `tool_search` 配对、预算压缩与旧归档丢弃、跨固定指令工具组保护、深层不透明引用清理、媒体占位、无效引用/压缩/推理错误恢复、本地交接摘要与 Unicode 安全截断、字符串压缩提示识别、无 Node `Buffer` 解码、完整 Codex 载体轮换、状态持久化、压缩与 90 轮 alias 交接轮换、工具循环兜底、待交接状态重启恢复、100 次/100 轮/250K 重试、并发去重、SSE 首帧宽限、停止后续解析、零输出 EOF、读流异常、已输出后不重放，以及批量切片的注入过滤、工具配对、续写/子代理/fork 跳过、幂等与共享输出保护。`task-runner` 另覆盖仓库身份归一化与相对本地 remote、跨轮台账去重、真实双进程仓库锁与失效锁接管、原项目自动提交与树校验、失败后原任务续跑、远端歧义/超时与失败重试质量门、默认产物隔离和工程任务提交。`quality-orchestrator` 覆盖多轮替换与续轮、账号门禁恢复、容器显式授权、在途 PID 持久化、实例锁与过期锁回收、停止统计与累计状态、远端待核退避/耗尽暂停、账号错配暂停、会话 owner 校验、空闲仓库与临时副本回收。
 
 ## 许可
 

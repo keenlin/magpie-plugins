@@ -2,16 +2,18 @@
 
 [简体中文](README.zh-CN.md)
 
-Keep Claude Pro accounts off Fable models in Magpie. By default, Max and Team accounts keep their existing routing. New models and newly listed accounts are picked up on the next poll. Magpie still chooses among eligible accounts using the configured routing strategy.
+Keep Claude Pro accounts off Fable models in Magpie. By default, Max and Team accounts keep their existing routing. Magpie still chooses among eligible accounts using the configured routing strategy.
+
+Version **v0.1.1** runs as a Magpie gateway request hook in the Bun host. On the **Plugins** page, find **Claude Fable Guard** under **Middleware / Request hook**. The hook leaves request bodies untouched and returns immediately while synchronization runs in the background.
 
 The guard works alongside Magpie's `reserve` and `ceiling` strategies. It narrows the eligible models for each account, and Magpie applies the strategy to the remaining accounts. The `moejs` middleware's `onAccount` hook exposes an opaque account reference and omits the user and plan. The Bun plugin reads those fields from the local quota API and maintains Magpie's native per-account lists.
 
 ## Installation
 
-Use a POSIX system and a Magpie version with the Bun plugin host, per-account model lists and the local quotas and models APIs. The plugin has zero runtime dependencies. To install from GitHub, run
+Use a POSIX system and a Magpie version with Bun request hooks, per-account model lists and the local quotas and models APIs. The plugin has zero runtime dependencies. To install from the lightweight Git tag `v0.1.1`, run
 
 ```sh
-magpie plugin add github:kogekiplay/magpie-claude-fable-guard
+magpie plugin add 'github:kogekiplay/magpie-claude-fable-guard#v0.1.1'
 magpie plugin list
 ```
 
@@ -23,9 +25,15 @@ magpie plugin on "$PWD"
 magpie plugin list
 ```
 
-The plugin starts immediately and polls every 15 seconds by default. It reads cached quotas from `GET /v1/magpie/quotas?kept=1` and the exposed catalog from `GET /v1/models`. It uses the host's `MAGPIE_ADDR` or `127.0.0.1:3425`. HTTP requests stay on loopback, with a three-second deadline and a 4 MiB limit per response. Both endpoints must be readable by a local client.
+When Magpie loads the hook with `MAGPIE_ADDR` set and `plugins.json` present, the guard synchronizes immediately and polls every 15 seconds by default. It uses the host's working directory if it contains `plugins.json`, then falls back to `$XDG_CONFIG_HOME/magpie` or `~/.config/magpie`.
+
+Each `onSignIn` notification triggers an immediate background sync. Magpie currently sends these alerts when an account needs a new sign-in or a sign-in is expiring. Sign-ins and account refreshes without an alert appear on the next poll, along with new models.
+
+The guard reads cached quotas from `GET /v1/magpie/quotas?kept=1` and the exposed catalog from `GET /v1/models`. It uses the host's `MAGPIE_ADDR` or `127.0.0.1:3425`. HTTP requests stay on loopback, with a three-second deadline and a 4 MiB limit per response. Both endpoints must be readable by a local client.
 
 ## Options
+
+On the **Plugins** page, select **Options** next to the enabled **Claude Fable Guard** entry to edit and save the JSON settings. The guard reads the saved settings on each sync.
 
 The following local checkout example excludes Pro accounts and one additional user, with an exception for a specific Pro user. For a GitHub installation, replace `"$PWD"` in Magpie commands with the plugin name shown by `magpie plugin list`.
 
