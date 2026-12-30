@@ -157,13 +157,13 @@ magpie plugin add magpie-pirten-longrun
 
 ## 插件参数
 
-在 **供应商 → Magpie Pirten 长程 LongRun → 编辑 → LongRun · 交接摘要与质量守卫** 中选择「模型交接摘要」。在「交接模型」中可以选预设、选「自定义模型…」填写非 Pirten 的 `供应商 ID/模型 ID`，或选 **「Magpie 路由组…」**。
+在 **供应商 → Magpie Pirten 长程 LongRun → 编辑 → LongRun 设置 → 交接摘要** 中选择「模型交接摘要」。在「交接模型」中可以选预设、选「自定义模型…」填写非 Pirten 的 `供应商 ID/模型 ID`，或选 **「Magpie 路由组…」**。
 
 使用路由组时，把 Magpie 路由页上显示的完整 ID（如 `group/summary` 或 `auto/deepseek-v4.1-flash`）填入「路由组 ID」，离开输入框即可自动保存。也可以在终端执行 `magpie groups`，复制输出并粘贴到同一个输入框，再从列表选择。Windows PowerShell 可直接运行 `magpie groups | Set-Clipboard`。面板也能读取粘贴的 `magpie models` 输出、网关 `GET /v1/models` 返回的 JSON 和路由组「复制为文本」的内容。
 
 Magpie 的供应商面板接口目前只允许读取供应商和用量等信息。候选列表来自本次粘贴，刷新列表时重新粘贴即可。面板只把选中的完整 ID 保存到 `compactionModel`，看到「交接设置已保存」后即可关闭。生成交接摘要时 Magpie 按组内最新的规则选择成员，摘要上下文会发送给该成员。路由组成员由 Magpie 决定，面板无法确认成员是否包含 Pirten provider；如果包含，摘要也会发送给该成员，因此请只选择确认不含 Pirten 的组。
 
-质量守卫的改动请点击面板内的「保存 LongRun 设置」。空闲追问沿用原会话模型，「质量补全模型」和思考强度供单独运行的 `quality-repair` 脚本使用。
+空闲追问沿用原会话模型。展开「质量补全」可设置独立运行的 `quality-repair` 脚本所用的模型和思考强度。修改质量守卫、质量补全或多账号绑定后，点击「保存 LongRun 设置」。
 
 Magpie 会把 `plugins.json` 中本插件条目的 `options` 作为插件函数第二个参数传入；`package.json` 的 `magpie.options` 只是 Options 编辑框的示例，运行时未保存时仍由插件代码合并默认值。可在 Magpie 的 **插件 → 已安装 → Options** 中编辑 JSON，或执行：
 
