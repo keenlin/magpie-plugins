@@ -80,6 +80,7 @@
 - 首次有效输出或错误后立即停止扫描，后续分块只做原始字节透传，不再逐帧解码、解析 JSON 或拼接字符串。
 - 仅在还没有产生任何输出时识别 JSON 或 SSE 中的三类限制错误并重试。
 - 非流式响应只在允许的错误状态码下识别结构化 `error.message`，不会因为普通错误正文回显限制字样而误重试；传输异常只返回固定 503 文案，不回显底层错误内容。
+- Pirten 每日免费额度 429 只写“北京时间零点恢复”时，插件在结构化错误内补充下一次北京时间 00:00 的 Unix 秒 `resets_at`；已有有效 `resets_at` / `resets_in_seconds` 或普通 429 原样透传。Magpie 据此将账号冷却和 429 提示保持到零点。
 - 成功状态的 SSE 在首字前异常结束时返回 503。空的 429 和 5xx 流保留上游状态码及 `Retry-After`。
 - 一旦已经输出正文、推理或工具调用，后续即使收到限制错误也原样透传，绝不重放。
 - 重试前取消旧响应流；包装后的 SSE 会移除失效的 `content-length`、`content-encoding` 与 `transfer-encoding`。
@@ -92,7 +93,7 @@
 - GPT/Codex 请求使用官方 `codex_cli_rs` UA；输入 UA 合法且版本不低于 `0.178.0` 时保留，否则使用 `codex_cli_rs/0.178.0`。
 - 不接受 `previous_response_id` / `conversation` 续链；插件要求完整 `input` 历史并会移除这两个字段。
 - 发往 Pirten 的非文本媒体块统一替换为文本占位；`compaction` 元数据、`context_management` 压缩配置和历史压缩项会在出站前转换或清理。
-- 默认开启出站自动脱敏，递归覆盖 `instructions`、消息与工具输出、`tools` / `additional_tools`、`metadata` / `client_metadata` 及各类调用参数；覆盖 PEM/PGP、JWT、常见 token、连接串、凭据赋值、认证头与私钥块。认证头定义会连同头名、Bearer/Basic 前缀和后续拼接值整段移除，JSON 中的认证头字段直接删除，避免上游仍把它识别为认证头代码；普通权限比较与策略文案不受影响，同时保留 Magpie `{{...}}` 占位符、协议 ID、签名与加密字段。不会修改原请求对象，上兆请求的脱敏耗时约十几毫秒。
+- 默认开启出站自动脱敏，递归覆盖 `instructions`、消息与工具输出、`tools` / `additional_tools`、`metadata` / `client_metadata` 及各类调用参数；覆盖 PEM/PGP、JWT、常见 token、连接串、凭据赋值、认证头与私钥块。认证头定义会连同头名、Bearer/Basic 前缀和后续拼接值整段移除，JSON 中的认证头字段直接删除，避免上游仍把它识别为认证头代码；普通权限比较与策略文案不受影响，同时保留 Magpie `{{...}}` 占位符、协议 ID、签名与加密字段。Codex 提示中的客户端模板变量（如 `{{plugin_id}}`、`{{connector_id}}`）会在出站前改写为 `<plugin_id>` / `<connector_id>`，避免被上游误判为脱敏占位符。不会修改原请求对象，上兆请求的脱敏耗时约十几毫秒。
 
 ## 子代理
 
@@ -319,6 +320,7 @@ npm run task-runner -- --tasks tasks.json --only serve-audit --apply --model ope
 - **轮次门槛**：Codex 的 `token_usage_record.response_id` 标记一次模型响应。同一响应的文本和多次工具调用合计一轮，只有工具调用的响应也计一轮。缺少响应标识时，仅统计非空助手消息。报告中的 `assistants` 是本地估算轮次，`textMessages` 是文本消息数，`remoteAssistants` 是远程计数。`--github-min-assistants` 不能把下限降到 15 以下；`--github-max-assistants`、`--github-max-continuations` 与 `--github-quality-time-budget-ms` 可收紧上限或总预算。默认档位与状态/报告目录按清单路径或发现预设、模型等来源标识隔离，避免 DeepSeek 与 Pirten 或不同清单共享断点状态；仓库台账仍在同一工作区基目录下共享去重。
 - **思考内容与质量口径**：[Pirten 公示](https://free.pirten.com/contribute?lang=zh)要求同一会话 15~100 轮真实编程对话、用户 ≥ 2 轮且包含工具调用。公示未说明对话轮次如何映射到本地消息数。思考内容列在录制范围内，公开合格条件未列为必需。脚本默认 `--effort low`。Pirten 远程通过以质量接口的 `verdict=pass` 为准。
 - **断点续跑与错误保护**：每步原子写入 `.task-runner-state.json` 并生成带 `codex resume <id>`、`commit`/`commitAfter`、自动提交状态、模型、质量指标与 `git diff --stat` 的 `task-runner-report.md`；撞 `429`/限流全局指数退避重试，撞 `401`/`403` 立即停止后续任务。工程任务超时后，用原清单、状态文件和同一 `--repo-ledger` 加 `--only <id> --retry-failed --apply` 续跑。已记录会话 ID 和成功基线时沿用原会话，已复现失败的测试会在续跑前核对文件摘要；`commitStatus=deferred` 或远端失败后的任务必须保留原 `--verify-session`、原模型和原任务身份重跑，缺质量门时直接跳过且不会提交。
+- **优雅停止**：传 `--stop-file <file>` 或在运行中向 `task-runner` 发送 `SIGINT`/`SIGTERM`。每次从待执行队列取任务前检查停止请求，停止派发新任务；已启动任务继续完成首轮、复核、验收、质量续审、远程结算与适用自动提交。返回值与报告记录 `stopped_gracefully`、`stopReason`、`startedTaskCount`、`notStartedTaskIds`，未启动任务保持 `pending`，不记失败。
 
 ## 当前取舍
 
