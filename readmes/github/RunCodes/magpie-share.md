@@ -128,6 +128,15 @@ curl -X POST http://服务器:8444/api/login \
 
 返回 `{"ok":true,"token":"xxx","port":9001,"registered":false}`，`registered` 为 true 表示这次是新注册的账号。
 
+```bash
+# 上报当前已授权的模型（插件每次切换供应商/模型后自动调用，整份覆盖）
+curl -X POST http://服务器:8444/api/authorizations \
+  -H "content-type: application/json" \
+  -d '{"token":"xxx","models":[{"provider":"anthropic","model":"anthropic/claude-opus-5-6","name":"Claude Opus 5.6"}]}'
+```
+
+插件每 15 秒发一次心跳 ping，中继在认证成功和每次心跳时会把在线时间上报给平台，平台按 45 秒内是否有心跳判断连接状态。
+
 ## 自建 relay
 
 relay 代码在 `relay.js`，配置通过环境变量：
