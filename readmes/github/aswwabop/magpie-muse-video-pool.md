@@ -53,9 +53,9 @@ magpie 插件运行在 magpie 的 Bun 插件宿主里，只能声明 provider、
 
 ## 安装
 
-1. **下载桥**：到桥仓库的 [Release v0.1.0](https://github.com/aswwabop/multi-agent-account-manager-magpie/releases/tag/v0.1.0) 下载对应系统的桥包（Windows：`magpie-bridge-payload-windows.zip`，macOS：`magpie-bridge-payload-macos.zip`）并解压。桥仓库：[aswwabop/multi-agent-account-manager-magpie](https://github.com/aswwabop/multi-agent-account-manager-magpie)。
+1. **下载桥**：不用手动下载：在 magpie 供应商卡片点「一键安装并启动桥」，插件自动从桥仓库 [Release v0.2.0](https://github.com/aswwabop/multi-agent-account-manager-magpie/releases/tag/v0.2.0) 下载对应系统桥包、解压到叠号目录 `magpie-bridge`（找不到叠号目录则装到用户数据目录）并启动；已有桥则直接启动。桥仓库：[aswwabop/multi-agent-account-manager-magpie](https://github.com/aswwabop/multi-agent-account-manager-magpie)。
 2. **在 magpie 装插件**：在 magpie 插件页搜索本插件安装，或用命令行 `magpie plugin add <本仓库地址或本地文件夹>`，然后 `magpie plugin login muse-video-pool`。
-3. **选叠号目录安装桥**：登录不用填目录，在供应商卡片点「选择叠号目录并安装桥」用文件管理器选根目录，桥会装进叠号目录下的 `magpie-bridge` 子文件夹并带标记清单，只新增这一个文件夹、不改叠号原有文件。卸载：先关桥版退出桥，在 magpie 供应商卡片点「卸载桥」整夹删除叠号目录下的 `magpie-bridge` 子文件夹，再在 magpie 移除/停用插件，最后删下载解压的发行包；重新运行原版即可恢复原样。不要手动逐个删叠号原有文件。
+3. **选叠号目录安装桥**：登录不用填目录，在供应商卡片点「一键安装并启动桥」即可，插件自动下载解压启动；也可点「选择叠号目录并安装桥」用文件管理器选根目录。桥装进 `magpie-bridge` 子文件夹并带标记清单，只新增这一个文件夹、不改叠号原有文件。卸载：先关桥版退出桥，在 magpie 供应商卡片点「卸载桥」整夹删除叠号目录下的 `magpie-bridge` 子文件夹，再在 magpie 移除/停用插件，最后删下载解压的发行包；重新运行原版即可恢复原样。不要手动逐个删叠号原有文件。
 4. **开桥勾账号**：关掉原版叠号，运行 `magpie-bridge` 文件夹里的桥版程序（与原版共用数据、不用重登，两者不要同时开；macOS 未签名需右键选「打开」），在设置里打开 Magpie 桥开关，勾选要加入号池的 Muse 账号并填单段秒数。建议先只勾一个小号试。
 5. **选账号保存**：回 magpie 插件登录，下拉选账号或叠号分组保存，地址与 token 由插件自动配对，不用复制。其他 agent 选 `Magpie × 叠号 · Muse 视频号池 / muse-video` 即可派活；也可直接调 magpie 网关：
 
