@@ -332,6 +332,72 @@ npm run task-runner -- --tasks tasks.json --only serve-audit --apply --model ope
 - **思考内容与质量口径**：[Pirten 公示](https://free.pirten.com/contribute?lang=zh)要求同一会话 15~100 轮真实编程对话、用户 ≥ 2 轮且包含工具调用。公示未说明对话轮次如何映射到本地消息数。思考内容列在录制范围内，公开合格条件未列为必需。脚本默认 `--effort low`。Pirten 远程通过以质量接口的 `verdict=pass` 为准。
 - **断点续跑与错误保护**：每步原子写入 `.task-runner-state.json` 并生成带 `codex resume <id>`、`commit`/`commitAfter`、自动提交状态、模型、质量指标与 `git diff --stat` 的 `task-runner-report.md`；撞 `429`/限流按单任务指数退避重试，撞 `401`/`403` 标记该任务失败（不影响并发队列中的其他任务）。工程任务超时后，用原清单、状态文件和同一 `--repo-ledger` 加 `--only <id> --retry-failed --apply` 续跑。已记录会话 ID 和成功基线时沿用原会话，已复现失败的测试会在续跑前核对文件摘要；`commitStatus=deferred` 或远端失败后的任务必须保留原 `--verify-session`、原模型和原任务身份重跑，缺质量门时直接跳过且不会提交。
 - **优雅停止**：传 `--stop-file <file>` 或在运行中向 `task-runner` 发送 `SIGINT`/`SIGTERM`。每次从待执行队列取任务前检查停止请求，停止派发新任务；已启动任务继续完成首轮、复核、验收、质量续审、远程结算与适用自动提交。返回值与报告记录 `stopped_gracefully`、`stopReason`、`startedTaskCount`、`notStartedTaskIds`，未启动任务保持 `pending`，不记失败。
+- **待核复检与账号来源校验**：`--retry-unresolved` 只对已 `done` 但远端结算缺失/待核/接口错误的原会话重新核验，不重复执行任务；`--expected-account-source <source>` 在远端记录或插件会话 owner 与预期 Profile 不一致时返回 `account_mismatch`；会话 owner 缺失、读取失败或解析不到 Profile 也按错配 fail-closed，不把错配记录当作通过。`--gateway-api-key-file <file>` 让隔离 CODEX_HOME 使用该账号专属 Magpie 网关 key，而不是宿主 `auth.json`。
+
+## 多轮无人值守编排器
+
+`scripts/quality-orchestrator.mjs`（`npm run quality-orchestrator`）在 `task-runner` 之上提供完整多轮状态机、门禁等待、自动重跑/替换、进程守护与磁盘回收。它不另建 worktree 或干净副本，所有任务直接使用清单里的原项目目录；GitHub 发现只浅克隆到 campaign 的 `repos/`。
+
+```bash
+# 单次推进：遇到门禁时退出码 2，并写入 orchestrator-state.json / progress.json
+npm run quality-orchestrator -- run --campaign F:\quality-campaign --config campaign.json
+
+# 无人值守守护：daemon 持续轮询门禁；supervise 在 daemon 异常退出后重启它
+npm run quality-orchestrator -- supervise --campaign F:\quality-campaign --config campaign.json --max-restarts 0
+
+# 只读查看、优雅停止、手动回收
+npm run quality-orchestrator -- status --campaign F:\quality-campaign --json
+npm run quality-orchestrator -- stop --campaign F:\quality-campaign --reason "maintenance"
+npm run quality-orchestrator -- cleanup --campaign F:\quality-campaign --json
+
+# 人工处理完 requiresHuman 门禁后，恢复暂停轮并继续推进
+npm run quality-orchestrator -- resume --campaign F:\quality-campaign
+```
+
+最小 `campaign.json` 示例：
+
+```json
+{
+  "source": {
+    "type": "github-search",
+    "keywordPreset": "general",
+    "perKeyword": 100
+  },
+  "accounts": {
+    "182b": { "profile": "Chrome/Profile 2", "gatewayKeyFile": "D:\\keys\\gateway-182b.txt" },
+    "a1b2": { "profile": "Chrome/Profile 3", "gatewayKeyFile": "D:\\keys\\gateway-a1b2.txt" }
+  },
+  "model": "pirten-longrun/gpt-6.3-astra",
+  "effort": "low",
+  "maxRounds": 0,
+  "tasksPerRound": 4,
+  "concurrency": 2,
+  "maxConcurrency": 4,
+  "isolation": "container",
+  "autoInstallSandbox": false,
+  "browserCreds": true,
+  "commitChanges": true,
+  "verifySession": true,
+  "maxReplacementsPerSlot": 3,
+  "pauseAfterFailures": 4,
+  "maxUnresolvedRetries": 12,
+  "maxWorkerCrashes": 5,
+  "cleanup": {
+    "enabled": true,
+    "idleMs": 86400000,
+    "minAgeMs": 3600000,
+    "maxRepos": 32,
+    "keepFailed": true,
+    "tempFiles": true
+  }
+}
+```
+
+- **持久状态**：`campaign/orchestrator-state.json` 保存队列、门禁、账号探针、活动轮次、在途 PID、重试/替换记录和累计统计；`progress.json` 供监控读取。每轮写入 `round-<时间>-rN/{round.json,tasks.json,state.json,report.md}`，账号分片位于该轮的 `accounts/<slug-hash>/`，共享台账为 `repo-ledger.json`。重启时从活动轮次和 `inFlight` 续跑，不重复开轮；`--retry-unresolved` 只在原会话复核待核远端质量。
+- **门禁与恢复**：账号登录过期、429、远端待核、容器未就绪、账号来源错配和失败阈值都会持久化为 gate。`autoInstallSandbox` 必须显式配置或传 `--auto-install-sandbox` 才授权安装隔离环境；否则保持 `sandbox_install_required` 等待。`browserCreds` 默认关闭，只有用户已明确授权读取本机浏览器登录态后才设为 `true` 或传 `--browser-creds`；也可用 token 文件。Windows 默认隔离为 `container`，显式选择 `host` 才走宿主机可写模式。`supervise` 负责拉起异常退出的 daemon；daemon 负责等待 gate 重试、恢复活动轮次和继续下一轮。账号错配、远端待核重试耗尽、失败阈值等 `requiresHuman` 门禁会把当前轮保留为活动轮并标记 `paused_*`，不会伪装成普通等待，也不计入已完成轮数；处理完外部条件后运行 `resume`（或清掉 `gates.failure` 后重新 `run`/`daemon`）会清除对应门禁，从同一轮继续并重新校验，不会因为 `maxRounds` 已包含暂停轮而误判完成。
+- **多账号隔离**：`accounts` / `accountProfiles` 强制每个账号 ID 与一个浏览器 Profile 1 对 1；每个账号独立 `CODEX_HOME`、状态/清单/报告/日志与并发额度，子进程只传该账号的单个 `--browser-profile` 或 token 文件，并剥离宿主 `PIRTEN_AUTH_TOKEN*`、`PIRTEN_BROWSER_PROFILE`、`CODEX_HOME`。多账号必须为每个账号提供独立的 `gatewayKeyFile`（每个文件只放一把 Magpie 网关 key），并在 Magpie 侧把该 key 限定到唯一 provider 账号（如 `magpie gateway-key accounts <id> <provider>/<account>` 或 `magpie gateway-key issue --accounts <provider>/<account>`）；每账号的隔离 `auth.json` 只写入自己的 key，缺失、重复 key 或 `isolation: "off"` 在启动前拒绝。远端质量记录与插件会话 owner 都必须与预期 Profile / `accountSource` 一致；会话 owner 解析缺失或抛错时 fail-closed 为 `account_mismatch`。
+- **优雅停止、续跑与锁**：`stop.request`、`PIRTEN_QUALITY_STOP_FILE`、`SIGINT`、`SIGTERM` 会传播到当前轮次的 `task-runner.stop`，停止派发新任务/补位/下一轮，等待在途任务走完完整流程后记录 `stopped_gracefully`、`startedTaskIds`、`notStartedTaskIds` 并归档停止请求；再次启动会清除旧停止状态并从活动轮次续跑。实例锁心跳或运行前校验发现锁被替换/删除时，会触发中止信号、向在途 worker 写停止文件并让本次运行以 `CAMPAIGN_LOCK_LOST` 失败退出，且绝不删除新持有者的锁；回收目录带唯一所有者标记，陈旧回收目录通过原子改名隔离，旧回收者恢复后不能覆盖新锁。`supervise` 发现同机存活 PID 或异主机心跳未过期的锁时会以 `lock_lost` 停止，不会反复拉起 daemon。
+- **空闲仓库与副本回收**：每轮结束自动执行，也可手动运行 `cleanup`。只处理 `repos/` 下由 GitHub 任务台账登记的直接子目录：默认清理超过 `idleMs`（24h）的成功克隆；托管目录超过 `maxRepos`（32）时，在 `minAgeMs`（1h）保护期外淘汰最旧者；活动、排队、失败/待核现场和 task-runner 持锁仓库始终保留。暂停轮、`stopped_gracefully` 轮、`retry_wait`/未结算槽位以及替换链相关仓库无论 `keepFailed` 是否开启都保留；台账 `unresolved` / `running` / `deferred` / `paused*` 状态同样受保护。`keepFailed: false` 才允许淘汰失败仓库。`tempFiles: true` 清理 campaign 与系统临时目录中超过空闲期的原子写/索引 `.tmp` 残留，并回收空锁目录；`repo-ledger.json` 与任务状态保留审计记录，不删除。
 
 ## 当前取舍
 
@@ -352,7 +418,7 @@ npm run quality-repair
 npm pack --dry-run
 ```
 
-测试覆盖插件选项归一化、压缩模型经本机 Magpie 网关调用、显式压缩路径带工具时接管、Pirten 压缩配置拒绝、子代理压缩拒绝、外指网关回退、自引用防递归、模型摘要脱敏/检查点/回退、质量补全 Pirten 白名单、损坏状态保护、检查点折叠与旧检查点清理、重复 developer 与 `tool_search` 配对、预算压缩与旧归档丢弃、跨固定指令工具组保护、深层不透明引用清理、媒体占位、无效引用/压缩/推理错误恢复、本地压缩摘要与 Unicode 安全截断、字符串压缩提示识别、无 Node `Buffer` 解码、完整 Codex 载体轮换、状态持久化、100 次/100 轮/250K 重试、并发去重、SSE 首帧宽限、停止后续解析、零输出 EOF、读流异常、已输出后不重放，以及批量切片的注入过滤、工具配对、续写/子代理/fork 跳过、幂等与共享输出保护。`task-runner` 另覆盖仓库身份归一化与相对本地 remote、跨轮台账去重、真实双进程仓库锁与失效锁接管、原项目自动提交与树校验、失败后原任务续跑、远端歧义/超时与失败重试质量门、默认产物隔离和工程任务提交。
+测试覆盖插件选项归一化、压缩模型经本机 Magpie 网关调用、显式压缩路径带工具时接管、Pirten 压缩配置拒绝、子代理压缩拒绝、外指网关回退、自引用防递归、模型摘要脱敏/检查点/回退、质量补全 Pirten 白名单、损坏状态保护、检查点折叠与旧检查点清理、重复 developer 与 `tool_search` 配对、预算压缩与旧归档丢弃、跨固定指令工具组保护、深层不透明引用清理、媒体占位、无效引用/压缩/推理错误恢复、本地压缩摘要与 Unicode 安全截断、字符串压缩提示识别、无 Node `Buffer` 解码、完整 Codex 载体轮换、状态持久化、100 次/100 轮/250K 重试、并发去重、SSE 首帧宽限、停止后续解析、零输出 EOF、读流异常、已输出后不重放，以及批量切片的注入过滤、工具配对、续写/子代理/fork 跳过、幂等与共享输出保护。`task-runner` 另覆盖仓库身份归一化与相对本地 remote、跨轮台账去重、真实双进程仓库锁与失效锁接管、原项目自动提交与树校验、失败后原任务续跑、远端歧义/超时与失败重试质量门、默认产物隔离和工程任务提交。`quality-orchestrator` 覆盖多轮替换与续轮、账号门禁恢复、容器显式授权、在途 PID 持久化、实例锁与过期锁回收、停止统计与累计状态、远端待核退避/耗尽暂停、账号错配暂停、会话 owner 校验、空闲仓库与临时副本回收。
 
 ## 许可
 

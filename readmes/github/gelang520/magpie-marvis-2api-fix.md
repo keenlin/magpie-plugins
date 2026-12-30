@@ -1,4 +1,47 @@
-# 腾讯 Marvis · magpie 供应商插件
+# marvis 修复版（0.5.11-fix1，2026-12-30）
+
+> 基于 [try2223/magpie-marvis-2api](https://github.com/try2223/magpie-marvis-2api) 0.5.11（MIT）整理的社区修复版，使用独立的公开 GitHub 仓库分发。
+> 此次提交只包含插件源码、测试和文档，不包含使用者的账号导出、Cookie、Token、登录态或服务器配置。运行期间产生的账号数据仍由使用者自己的 Magpie 实例保存。
+
+## 修复范围
+
+下表功能继承自上游 0.5.9 至 0.5.11，并非本仓库重新实现。本次整理更新版本号、仓库与问题反馈地址，补齐安装包文档，并核对默认配置与本地测试。上游风控、账号权限和额度仍由腾讯决定，修复版不保证解除这些限制。
+
+| 问题 | 修复 |
+|---|---|
+| 上游对客户端身份开场白做精确串拦截（403 4100406） | 首行三级兜底：发送前清洗黑名单首行 → 被拒换兜底句重试 → 仍拒把整段 system 降级为独立 user；两句分离避免一起被拉黑（`first_line_sanitize` / `first_line_fallback` / `system_to_user`，默认全开；`first_line_always` 默认关） |
+| 上游按设备指纹判风控，4100404 越打越狠 | 设备级本地冷却：首次 10 分钟，之后翻倍 20/40/80、封顶 120 分钟；2xx 成功或换设备即清；`MARVIS_COOLDOWN_FIRST_MIN` / `MARVIS_COOLDOWN_MAX_MIN` / `MARVIS_COOLDOWN_DISABLE=1` 可调 |
+| 请求使用的 QIMEI36 需要可配置 | 支持账号单独设置、全局设置或每请求申请；优先级为账号 > 全局 > 每请求申请，具体配置见下方原始说明 |
+| 多账号请求需要控制频率 | 首次运行设置 `routing=order`；未设置 `maxRPM` 时补为 `15`，保留已有的非零值；`maxConcurrency=1` 来自 package.json。初始化依赖宿主提供 `MAGPIE_EXE`，成功后写入标记 |
+| 旧安装仍使用早期默认路由 | 已有初始化标记且尚未完成迁移时，当前 `rotate` 会一次性改为 `order`；其他路由保留。无法区分旧默认与手动选择的 `rotate`；迁移完成后再次手动修改不会被覆盖 |
+| 流式请求被误标 swapped、hunyuan 族模型被误判换模型 | 响应头放展示名、上游原名放 `x-marvis-upstream-model`；族判定抹平 `-` `.` `_` |
+
+## 安装（Magpie）
+
+在 Magpie 的插件添加界面填写仓库地址：
+
+```text
+https://github.com/gelang520/magpie-marvis-2api-fix
+```
+
+也可使用命令行安装：
+
+```bash
+magpie plugin add github:gelang520/magpie-marvis-2api-fix
+```
+
+provider id 和包名仍分别为 `marvis`、`magpie-marvis-2api`。已安装旧版时，先备份 Magpie 配置，再切换插件来源；路由迁移行为见上表。
+
+## 验证范围
+
+- 本地 `node --test`：260 项，232 通过，28 跳过，0 失败。
+- 本地 `node scripts/check.mjs`：42 项通过，0 警告，0 失败。
+- 上述结果不包含需要真实登录态的上游闭环，也未验证从本仓库在 Magpie 中实际安装后的在线调用。
+- 本修复版只通过 GitHub 分发，未发布到上游同名 npm 包。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
+
+---
+
+## 腾讯 Marvis · magpie 供应商插件（上游原始说明）
 
 > **维护状态：正常维护。** 上游若改协议，本仓库会跟着修；问题请提 issue。
 
