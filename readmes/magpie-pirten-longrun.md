@@ -321,20 +321,25 @@ npm run task-runner -- --tasks tasks.json --apply --concurrency 2 --model openko
 npm run task-runner -- --scan-repos D:\workspace --preset audit --exclude crawler --out tasks.json
 npm run task-runner -- --scan-repos D:\workspace --preset tests --clean-only --apply --commit-changes --repo-ledger D:\workspace\repo-ledger.json --concurrency 2
 
-# 方式 3：搜索并浅克隆到持久原始仓库目录（台账过滤已用同仓，自动保存 commit 与质量指标）
+# 方式 3：使用固定高置信度精选池或指定开源仓库（默认拒绝列表自动跨轮生效）
+npm run task-runner -- --curated-repos --limit 3 --preset engineering --allow-github-verify-cmd --github-workdir D:\workspace\repos --repo-ledger D:\workspace\repo-ledger.json --out tasks.json
+npm run task-runner -- --repos colinhacks/zod,pallets/click --reuse-repos --preset engineering --allow-github-verify-cmd --apply
+
+# 方式 4：显式启用动态 GitHub 搜索并浅克隆到持久原始仓库目录（台账过滤已用同仓，自动保存 commit 与质量指标）
 npm run task-runner -- --github-search --github-keyword-preset general --limit 3 --preset audit --github-workdir D:\workspace\repos --repo-ledger D:\workspace\repo-ledger.json --out tasks.json
 npm run task-runner -- --github-search --github-keyword-preset general --limit 1 --preset engineering --model pirten-longrun/gpt-6.3-astra --effort low --github-workdir D:\workspace\repos --repo-ledger D:\workspace\repo-ledger.json --commit-changes --out engineering.json
 # 核对仓库、提交和验收命令，准备好项目依赖，按需在清单里指定已知问题
 npm run task-runner -- --tasks engineering.json --repo-ledger D:\workspace\repo-ledger.json --commit-changes --apply --verify-session
 
-# 方式 4：从搜索结果生成独立清单后，分批运行
+# 方式 5：从搜索结果生成独立清单后，分批运行
 npm run task-runner -- --tasks tasks.json --only serve-audit --apply --model openkodo/deepseek-v4.1-flash-1214 --effort low --verify-session
 
 # 质量门：默认 strict 只认远程 pass；lenient 完全按本地 1.5 倍门槛
 npm run task-runner -- --tasks tasks.json --quality-mode lenient --apply --verify-session
 ```
 
-- **GitHub 发现（`--github-search`）**：使用 GitHub Search API 按预置关键词/话题搜索公开仓库，默认过滤 `archived`、`fork`、`mirror_url`、`template`、无语言或无有效许可证仓库，并支持 `--github-min-stars`、`--github-updated-days`、`--github-language`、`--github-max-size-kb`、`--github-keywords`、`--github-keyword-preset` 与 `--github-per-keyword`（固定每页 100 条，超过 100 时自动翻页，最多 10 页即 1000 条）。结果按关键词轮转保留多样性，去重后限定数量。`--github-search` 默认禁用自动探测出的 `verifyCmd`，避免在宿主机执行不可信仓库的测试脚本；只有显式传 `--allow-github-verify-cmd` 才自动运行，或先 `--out tasks.json` 人工确认后再执行。
+- **固定精选仓库池与全局拒绝列表（`--curated-repos` / `--repos` / `--repo-denylist`）**：`src/repo-policy.mjs` 内置 60 个高置信度、明确宽松许可（MIT/Apache-2.0/BSD/ISC）、非 Rust 的 JS/TS/Python/Go 工程仓库（零 GitHub Search API 调用）；传 `--repos owner/repo,...` 或 `--repos-file <file>` 时默认只跑用户指定仓库，传 `--include-curated` 可与内置精选池合并；默认单仓去重，少量固定仓库可显式传 `--reuse-repos` 按不同工程视角轮换复用。克隆、预检或运行期一旦遇到许可不合规、Pirten 授权未通过或安全策略拦截（`session_blocked_by_cyber_policy`、`audit_blocked`、安全审核退回等），自动写入全局持久拒绝列表（默认 `~/pirten-quality-campaigns/repo-denylist.json`，可用 `--repo-denylist` 或 `PIRTEN_REPO_DENYLIST_FILE` 覆盖），对精选池、用户指定、清单与搜索来源统一拦截。
+- **GitHub 发现（`--github-search`）**：显式开启后使用 GitHub Search API 按预置关键词/话题搜索公开仓库，默认过滤 `archived`、`fork`、`mirror_url`、`template`、无语言或无有效许可证仓库，并支持 `--github-min-stars`、`--github-updated-days`、`--github-language`、`--github-max-size-kb`、`--github-keywords`、`--github-keyword-preset` 与 `--github-per-keyword`（固定每页 100 条，超过 100 时自动翻页，最多 10 页即 1000 条）。结果按关键词轮转保留多样性，去重后限定数量。`--github-search` 默认禁用自动探测出的 `verifyCmd`，避免在宿主机执行不可信仓库的测试脚本；只有显式传 `--allow-github-verify-cmd` 才自动运行，或先 `--out tasks.json` 人工确认后再执行。
 - **系统代理自动发现**：网络调用统一解析代理环境，优先级为 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 显式环境变量 > Windows 当前用户 `Internet Settings` 系统代理；自动生成 `NO_PROXY`（默认 `localhost,127.0.0.1,::1`），并注入 `codex`、`git` 子进程。GitHub 搜索与 Pirten 质量接口均通过系统 `curl` 读取同一套代理配置；GitHub 搜索自动携带 `gh auth token` / `GITHUB_TOKEN` / `GH_TOKEN`，`Authorization` 通过 `curl --config -` 从 stdin 传入，不出现在进程命令行。
 - **关键词预置**：内置 `general`（`cli`、`sdk`、`parser`、`compiler`、`database`、`web-framework`、`developer-tools`、`testing`）、`systems`、`frontend`、`devtools` 四组，可用 `--github-keywords` 完全覆盖。默认 `updatedWithinDays=365`、`minStars=500`、`maxSizeKb=20000`，用于覆盖全 GitHub 常规活跃开源项目并避开超大仓库。
 - **持久浅克隆**：搜索结果自动执行 `git clone --depth 1 --single-branch --no-tags` 到 `--github-workdir`（默认系统临时目录），记录 `repoUrl`、精确 `commit`、技术栈和测试命令。已存在的克隆仅在 `origin` 与目标仓库一致且工作树干净时复用，否则跳过，避免在脏克隆或错误仓库上继续审查；克隆失败会清理残留目录并跳过而不拖垮整批。传入 `--commit-changes` 时直接在这个持久原项目目录提交，不创建 worktree 或每轮复制干净副本。
@@ -381,7 +386,23 @@ npm run quality-orchestrator -- cleanup --campaign F:\quality-campaign --json
 
 # 人工处理完 requiresHuman 门禁后，恢复暂停轮并继续推进
 npm run quality-orchestrator -- resume --campaign F:\quality-campaign
+
+# 查看或管理全局仓库拒绝列表（默认 ~/pirten-quality-campaigns/repo-denylist.json）
+npm run quality-orchestrator -- denylist list
+npm run quality-orchestrator -- denylist add owner/repo --category authorization --reason "unapproved"
+npm run quality-orchestrator -- denylist remove owner/repo
+
+# 单仓深度 Issue Tracker：持续监控目标仓库 Issue、按子包建独立 git worktree 并发修复、提 Draft PR 并持续跟进 CI/Review
+npm run quality-orchestrator -- track https://github.com/owner/repo --account <key>
+# 先预演建档与候选 Issue 排行（不改码、不提 PR）
+npm run quality-orchestrator -- track owner/repo --plan
+# 精准指定 Issue / 子模块 / 自动转 Ready / 显式放行 copyleft（如 AGPL-3.0）
+npm run quality-orchestrator -- track owner/repo --account <key> --issues 4671,4672 --subsystem sdk,runtime --concurrency 2 --max-active-prs 3 --auto-promote
 ```
+
+零配置快启（如 `--account <id>` / `--all-accounts`）默认使用 `source.type = "curated-pool"` 固定高置信度开源池；可传 `--repos a/b,c/d` 或 `--repos-file <file>` 限定为指定仓库，传 `--reuse-repos` 允许按不同工程视角复用同仓，或显式传 `--github-search` 切回动态 GitHub 搜索。运行期命中许可、授权或安全策略拦截时，编排器将错误归类为 `repo_denied`（不误停账号）、写入全局 `repo-denylist.json`、立即清理队列中同仓待跑任务并自动替换下一仓库。
+
+单仓深度 `track` 模式面向单个目标仓库自动维护主镜像（`<campaign>/mirror`）、Monorepo 子包画像（`repo-profile.json`）与翻页分诊队列（`issue-queue.json`，过滤真机/硬件类与非 Bug 提案、自动校验子包工具链），并为每个 Issue 创建独立 `git worktree`、固定运行目录（`<campaign>/runs/issue-<N>/`）与 `fix/issue-<N>-<slug>` 分支并行修复（默认同仓 2 并发、最多 3 个活跃 PR、单阶段 30 分钟超时）。超时记录为 `timeout_resumable` 而非 `fix_failed`，下一轮自动最高优先级带 `--retry-failed` 从原 worktree 与原会话续跑。默认走完整外部贡献闭环（fork → push → Draft PR → 巡检 CI/Review 反馈自动修复推送 → 合并后清理 worktree，传 `--auto-promote` 可在 CI 全绿后自动转 Ready）；若仓库 `CONTRIBUTING.md` 声明拒收外部 PR 或禁 AI PR，或用户传 `--no-submit-pr`，则自动降级为本地分支 + `.patch` + 诊断报告；copyleft 仓库默认拦截，仅显式传 `--allow-copyleft` 才放行。
 
 默认启用跨轮流式调度。`tasksPerRound` 控制每轮选取和汇总的任务数，`maxRounds` 限制开出的总轮数（含活动轮，0 为不限）。`concurrency` 是单账号上限，受账号探针额度约束，`maxConcurrency` 是整个 campaign 的并发上限。下面两个账号各可运行 2 个任务，全局最多 4 个。第 1 轮中任意一个任务结束，空闲槽位就能开始第 2 轮的任务。显式设置 `roundPauseMs > 0` 会等当前轮完成并按配置间隔开下一轮。
 
