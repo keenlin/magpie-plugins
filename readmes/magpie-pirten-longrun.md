@@ -201,6 +201,7 @@ magpie plugin options magpie-pirten-longrun off
 | `silentFollowupIdleMs` | `45000` | 会话产出最终纯文本回复后的空闲等待毫秒数（10~600000）；期间若收到同会话新请求则自动取消 |
 | `silentFollowupMinAssistants` | `1` | 触发静默补轮次前（含刚完成的最终回复）所需的最少助手轮数（1~98，默认 1：检测到任意低质量单轮/短轨迹会话即在空闲后自动补齐，可按需调高） |
 | `strictAccountBinding` | `true` | 多账号严格绑定开关：同一会话锁定在发起时的 key（拒绝跨 key 路由与跨 key 重试/静默补轮次），且配置多个 key 时强制每把 key 1 对 1 映射到已登录的浏览器 Profile，缺映射或登录态缺失/过期时返回 400 拒绝路由 |
+| `allowSubagents` | `false` | 子代理支持开关（默认关闭）：关闭时拦截子代理/Guardian 请求（返回 400，零上游出站）并确定性保序剥离主会话 `tools`/`additional_tools` 中的子代理工具，让全部任务在单一主会话内连续完成以最大化 Prompt Cache 命中率；设为 `true` 可临时恢复子代理放行 |
 | `allowLegacyHandoffRecovery` | `false` | 旧版工具交接状态缺少归一化 `replay` 指纹时的兼容恢复开关；仅对精确 hash 失配生效，仍校验交接索引、完整工具配对与真实用户历史，默认严格拒绝 |
 | `contentGuardMode` | `"off"` | 出站内容守卫：`"off"` 关闭；`"block"` 在发往 Pirten 前本地拦截并返回 400；`"redact"` 在发送前将命中片段替换为空格 |
 | `contentGuardTerms` | `[]` | `block` / `redact` 使用的自定义高风险字面关键词（如组织名、私有域名），不区分大小写，最多 64 项、每项最多 256 字符 |
@@ -394,15 +395,23 @@ npm run quality-orchestrator -- denylist remove owner/repo
 
 # 单仓深度 Issue Tracker：持续监控目标仓库 Issue、按子包建独立 git worktree 并发修复、提 Draft PR 并持续跟进 CI/Review
 npm run quality-orchestrator -- track https://github.com/owner/repo --account <key>
-# 先预演建档与候选 Issue 排行（不改码、不提 PR）
-npm run quality-orchestrator -- track owner/repo --plan
+# 先预演建档与候选 Issue 排行（不改码、不提 PR；--compact 供 Skill 省 Token 读取体检卡片）
+npm run quality-orchestrator -- track owner/repo --plan --json --compact
 # 精准指定 Issue / 子模块 / 自动转 Ready / 显式放行 copyleft（如 AGPL-3.0）
 npm run quality-orchestrator -- track owner/repo --account <key> --issues 4671,4672 --subsystem sdk,runtime --concurrency 2 --max-active-prs 3 --auto-promote
+# 实时观测、零 Token 盯盘、队列人工干预、战报与优雅停机
+npm run quality-orchestrator -- track status owner/repo --json --compact
+npm run quality-orchestrator -- track watch owner/repo --until-done --compact
+npm run quality-orchestrator -- track queue owner/repo
+npm run quality-orchestrator -- track skip owner/repo 42,58 --reason "out of scope"
+npm run quality-orchestrator -- track retry owner/repo 35
+npm run quality-orchestrator -- track summary owner/repo
+npm run quality-orchestrator -- track stop owner/repo --reason "maintenance"
 ```
 
 零配置快启（如 `--account <id>` / `--all-accounts`）默认使用 `source.type = "curated-pool"` 固定高置信度开源池；可传 `--repos a/b,c/d` 或 `--repos-file <file>` 限定为指定仓库，传 `--reuse-repos` 允许按不同工程视角复用同仓，或显式传 `--github-search` 切回动态 GitHub 搜索。运行期命中许可、授权或安全策略拦截时，编排器将错误归类为 `repo_denied`（不误停账号）、写入全局 `repo-denylist.json`、立即清理队列中同仓待跑任务并自动替换下一仓库。
 
-单仓深度 `track` 模式面向单个目标仓库自动维护主镜像（`<campaign>/mirror`）、Monorepo 子包画像（`repo-profile.json`）与翻页分诊队列（`issue-queue.json`，过滤真机/硬件类与非 Bug 提案、自动校验子包工具链），并为每个 Issue 创建独立 `git worktree`、固定运行目录（`<campaign>/runs/issue-<N>/`）与 `fix/issue-<N>-<slug>` 分支并行修复（默认同仓 2 并发、最多 3 个活跃 PR、单阶段 30 分钟超时）。超时记录为 `timeout_resumable` 而非 `fix_failed`，下一轮自动最高优先级带 `--retry-failed` 从原 worktree 与原会话续跑。默认走完整外部贡献闭环（fork → push → Draft PR → 巡检 CI/Review 反馈自动修复推送 → 合并后清理 worktree，传 `--auto-promote` 可在 CI 全绿后自动转 Ready）；若仓库 `CONTRIBUTING.md` 声明拒收外部 PR 或禁 AI PR，或用户传 `--no-submit-pr`，则自动降级为本地分支 + `.patch` + 诊断报告；copyleft 仓库默认拦截，仅显式传 `--allow-copyleft` 才放行。
+单仓深度 `track` 模式面向单个目标仓库自动维护主镜像（`<campaign>/mirror`）、Monorepo 子包画像（`repo-profile.json`）与翻页分诊队列（`issue-queue.json`，过滤真机/硬件类与非 Bug 提案、自动校验子包工具链），并为每个 Issue 创建独立 `git worktree`、固定运行目录（`<campaign>/runs/issue-<N>/`）与 `fix/issue-<N>-<slug>` 分支并行修复（默认同仓 2 并发、最多 3 个活跃 PR、单阶段 30 分钟超时）。运行期间实时更新 `tracker-state.json` 的阶段心跳（`baseline` → `turn1_repro` → `regression_check` → `turn2_fix` → `self_correction` → `submit_pr`），每轮及 `skip`/`retry`/`stop` 后自动生成可读 Markdown 战报 `<campaign>/SUMMARY.md`，并配套 `track status` / `track watch --until-done --compact` / `track queue` / `track skip` / `track retry` / `track stop` / `track summary` 全套交互子命令（通用 AI 技能位于 `skills/oss-autopilot/`）。超时记录为 `timeout_resumable` 而非 `fix_failed`，下一轮自动最高优先级带 `--retry-failed` 从原 worktree 与原会话续跑。默认走完整外部贡献闭环（fork → push → Draft PR → 巡检 CI/Review 反馈自动修复推送 → 合并后清理 worktree，传 `--auto-promote` 可在 CI 全绿后自动转 Ready）；若仓库 `CONTRIBUTING.md` 声明拒收外部 PR 或禁 AI PR，或用户传 `--no-submit-pr`，则自动降级为本地分支 + `.patch` + 诊断报告；copyleft 仓库默认拦截，仅显式传 `--allow-copyleft` 才放行。
 
 默认启用跨轮流式调度。`tasksPerRound` 控制每轮选取和汇总的任务数，`maxRounds` 限制开出的总轮数（含活动轮，0 为不限）。`concurrency` 是单账号上限，受账号探针额度约束，`maxConcurrency` 是整个 campaign 的并发上限。下面两个账号各可运行 2 个任务，全局最多 4 个。第 1 轮中任意一个任务结束，空闲槽位就能开始第 2 轮的任务。显式设置 `roundPauseMs > 0` 会等当前轮完成并按配置间隔开下一轮。
 
