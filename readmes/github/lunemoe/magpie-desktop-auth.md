@@ -60,6 +60,30 @@ magpie provider set desktop-auth routing=usage
 magpie provider set desktop-auth routing=rotate
 ```
 
+## 复用桌面端已校验设备（如远程 Linux 主机）
+
+在已安装并登录官方桌面端的机器上导出设备身份：
+
+```sh
+npm run export-device -- --install
+```
+
+脚本会自动切换到桌面端自带的 Electron 运行时计算设备指纹，生成 `desktop-device.json` 并安装到当前用户插件状态目录。把它复制到目标主机（不含登录令牌，仅设备指纹、安装号、平台标签和时区）：
+
+```sh
+mkdir -p ~/.config/magpie-desktop-auth
+scp desktop-device.json us-03:~/.config/magpie-desktop-auth/desktop-device.json
+```
+
+然后在目标主机更新插件并测试：
+
+```sh
+magpie plugin update github:lunemoe/magpie-desktop-auth
+magpie provider test desktop-auth
+```
+
+也可以用环境变量 `MAGPIE_DESKTOP_AUTH_DEVICE_FILE=/path/to/desktop-device.json` 指定身份包路径。`desktop-device.json` 不应提交到仓库。
+
 ## 开发与验证
 
 测试需要 Node.js 20 或更高版本，不需要真实账号，会启动本地模拟的授权与推理服务：
