@@ -5,7 +5,7 @@
     <img src=".github/assets/hero-light.svg" alt="magpie-workbuddy-turing logo and tagline" width="600" />
   </picture>
 
-  <p><strong>Fixes post-Dec 25 WorkBuddy CN <code>401</code> / <code>12153</code> sign-in drops in Magpie on macOS and Linux (<code>x86_64</code> / WSL2) by minting real <code>X-Device-Token</code> headers through the official Turing Shield SDK.</strong></p>
+  <p><strong>WorkBuddy CN personal accounts in Magpie on macOS, Windows x64 (experimental), Linux, WSL2 and Docker.</strong> International <code>workbuddy-ai</code>, enterprise and iOA accounts use their own authentication.</p>
 
   <p>
     <a href="https://github.com/wscffaa/magpie-workbuddy-turing/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wscffaa/magpie-workbuddy-turing/ci.yml?style=flat-square&label=CI" alt="CI status" /></a>
@@ -26,11 +26,11 @@
   </p>
 
   <p>
+    <a href="#workbuddy-cn-limited-time-free-schedule--billing-aliases">Free Model Schedule</a> ·
     <a href="#dec-25-tencent-turing-shield-analysis">Dec 25 Turing Shield Analysis</a> ·
     <a href="#quick-start">Quick Start</a> ·
     <a href="#agent-skill--copy-to-agent">Agent Skill</a> ·
     <a href="#what-this-plugin-changes">What Changed</a> ·
-    <a href="#workbuddy-cn-limited-time-free-schedule--billing-aliases">Free Model Schedule</a> ·
     <a href="#faq">FAQ</a> ·
     <a href="SAFETY.md">Safety</a> ·
     <a href="SECURITY.md">Security</a> ·
@@ -40,6 +40,24 @@
     <strong>English</strong> | <a href="README.zh.md">中文</a>
   </p>
 </div>
+
+<a id="workbuddy-cn-limited-time-free-schedule--billing-aliases" name="workbuddy-cn-limited-time-free-schedule--billing-aliases"></a>
+
+## WorkBuddy CN New Year Free Models in Magpie
+
+Tencent WorkBuddy CN offers 0-credit inference on **DeepSeek-V4.1-Flash**, **GLM-5.3-Flash** and **Hy4.1-Flash** during the windows below. With the [platform setup](#install) for macOS, Windows x64 (experimental), Linux, WSL2 or Docker, `magpie-workbuddy-turing` (`v0.2.92-turing.6+`) prevents missing-token `401` / `12153` sign-outs with an official SDK-issued `X-Device-Token` (minted locally or read from a mounted file, with `503 turing_token_unavailable` if unavailable) and by default restores the requested model ID for known `-free` / `-paid` billing pairs (`503 model_swapped` for cross-model replies caught before relay).
+
+Catalog rates and upstream response IDs come from the December 31, 2026 WorkBuddy CN `/v3/config` snapshot and chat responses. Hy4.1-Flash was already on promotion at the time.
+
+| Model | Magpie model ID (free / paid) | Catalog rate (free / paid) | Upstream `model` (free / paid) | Official CN free window (UTC+8) |
+| --- | --- | ---: | --- | --- |
+| **DeepSeek-V4.1-Flash** | `workbuddy/deepseek-v4.1-flash` / `workbuddy/deepseek-v4.1-flash-paid` | 0 / 0.11 | `deepseek-v4.1-flash-free` / `deepseek-v4.1-flash` | **2026-12-31 to 2027-01-14** |
+| **GLM-5.3-Flash** | `workbuddy/glm-5.3-flash` / `workbuddy/glm-5.3-flash-paid` | 0 / 0.08 | `glm-5.3-flash-free` / `glm-5.3-flash` | **2026-12-31 to 2027-01-14** |
+| **Hy4.1-Flash** | `workbuddy/hy4.1-flash` / `workbuddy/hy4.1-flash-paid` | 0 / 0.03 | `hy4.1-flash-free` / `hy4.1-flash` | **2026-12-31 to 2027-01-31** |
+
+- **AI setup.** Run `npx skills add wscffaa/magpie-workbuddy-turing` or use [Copy-to-Agent](#copy-to-agent). Sign out of the same CN account in the official desktop client. After quitting Magpie, run `npm run configure-magpie` from the provider checkout for `routing: order`, 2 concurrent sessions and at least 30 minutes between quota refreshes.
+- **Promotion updates.** When Tencent starts, rotates or ends a promotion or changes a billing ID, pull the latest release checkout with `git pull --ff-only`, then rerun `bash install.sh` or `.\install.ps1` on Windows to pick up the verified mappings.
+- **Billing and allowances.** The `-paid` requests and regular quota models use their catalog rates. WorkBuddy controls eligibility, daily allowances and actual billing. [December 31 announcement coverage](https://www.ithome.com/1/050/193.htm), [Tencent Hy4.1 Flash launch notice](https://developer.cloud.tencent.com/article/2820650?policyId=1004).
 
 ---
 
@@ -95,23 +113,8 @@ The device-token hook also covers fresh OAuth sign-in and refresh at the domesti
 | **Leaves `workbuddy-ai` untouched** | International `workbuddy-ai` and API-key sessions skip device-token logic completely; non-`domestic` SDK variants fail closed |
 | **4-minute in-memory cache** | Caches the token in memory for 4 minutes (5-minute hard cap, no persistent token files, single-flight deduplication, child-process timeout guard) |
 | **Synced with upstream `0.2.92`** | Includes bounded recursive `$ref` union folding (`foldRoom` / `folding` / `foldFields`) so deep `$defs` tool schemas finish in ~2 ms |
-| **Served-model guard** | Domestic `workbuddy` normalizes known billing IDs for DeepSeek V4.1 Flash, GLM-5.3 Flash and Hy4.1 Flash to the requested ID. Other mismatches return `503 model_swapped` before relay or abort an open stream. Set `allow_free_alias` to `false` to require exact IDs. |
+| **Served-model guard** | See the [free-model schedule and billing aliases](#workbuddy-cn-limited-time-free-schedule--billing-aliases). Unknown mismatches return `503 model_swapped` before relay or abort an open stream. Set `allow_free_alias` to `false` to require exact IDs. |
 | **No binary redistribution** | Ships source only (CI blocks `.node` files). macOS, Windows and WSL2 use an installed SDK. Standalone Linux downloads and verifies the SDK locally |
-
-## WorkBuddy CN Limited-Time Free Schedule & Billing Aliases
-
-The table covers the New Year promotion announced on December 31, 2026. Rates and response IDs are from the domestic catalog and upstream chats sampled that day.
-
-| Model | Request ID (free / paid) | Catalog rate (free / paid) | Upstream `model` (free / paid) | Official CN free window | Default handling in `0.2.92-turing.6+` |
-| --- | --- | ---: | --- | --- | --- |
-| **DeepSeek-V4.1-Flash** | `deepseek-v4.1-flash` / `deepseek-v4.1-flash-paid` | 0 / 0.11 | `deepseek-v4.1-flash-free` / `deepseek-v4.1-flash` | **2026-12-31 to 2027-01-14** | Accepts either listed pair and restores the requested ID |
-| **GLM-5.3-Flash** | `glm-5.3-flash` / `glm-5.3-flash-paid` | 0 / 0.08 | `glm-5.3-flash-free` / `glm-5.3-flash` | **2026-12-31 to 2027-01-14** | Accepts either listed pair and restores the requested ID |
-| **Hy4.1-Flash** | `hy4.1-flash` / `hy4.1-flash-paid` | 0 / 0.03 | `hy4.1-flash-free` / `hy4.1-flash` | **2026-12-31 to 2027-01-31** | Accepts either listed pair and restores the requested ID |
-
-> [!IMPORTANT]
-> **Update the plugin when a promotion changes.** WorkBuddy CN may change response IDs when a promotion starts, rotates or ends. In this promotion, free requests returned `-free` and `-paid` requests returned the base ID. An unrecognized response ID at the start of a reply produces `503 model_swapped` to protect against silent model downgrades. WorkBuddy sign-in failures use codes such as `401` or `12153`. Update an existing release checkout with `git pull --ff-only && bash install.sh`. On Windows, pull first and run `install.ps1`. You can also use the bundled [Agent Skill](#agent-skill--copy-to-agent).
-
-Hy4.1 Flash was already on promotion at the start of this New Year snapshot. WorkBuddy controls eligibility, daily allowances and actual billing. [December 31 announcement coverage](https://www.ithome.com/1/050/193.htm), [Tencent Hy4.1 Flash launch notice](https://developer.cloud.tencent.com/article/2820650?policyId=1004).
 
 ## How It Works
 
@@ -124,6 +127,8 @@ Hy4.1 Flash was already on promotion at the start of this New Year snapshot. Wor
 </div>
 
 On Linux, WSL2 invokes the official Windows SDK on the host. Standalone `x86_64` runs the verified SDK via Wine, and `arm64` or containers can read a mounted device-token file from an authorized producer.
+
+<a id="install" name="install"></a>
 
 ## Quick Start
 
@@ -186,6 +191,8 @@ Disable the stock plugin afterwards so both plugins do not register the same `wo
 magpie plugin off @magpie-community/opencode-workbuddy-auth
 ```
 
+<a id="copy-to-agent" name="copy-to-agent"></a>
+
 ## Agent Skill & Copy-to-Agent
 
 Install the [cross-host skill](skills/magpie-workbuddy-turing/SKILL.md) with the Skills CLI or add the marketplace in Claude Code.
@@ -223,7 +230,7 @@ npm run configure-magpie -- --dry-run
 npm run configure-magpie
 ```
 
-The command keeps usage polls at least 30 minutes apart and enables domestic check-in. Domestic accounts use ordered routing with two concurrent sessions and four requests per minute for zero or one account, or five for two or more. Use `--profile single` or `--profile pool` to choose explicitly. The [configuration examples](examples/magpie/) show every field, optional international fallback, and how local backups work.
+The command keeps usage polls at least 30 minutes apart and enables domestic check-in. Domestic accounts use ordered routing with two concurrent sessions and four requests per minute for zero or one account, or five for two or more. Use `--profile single` or `--profile pool` to choose explicitly. The [configuration examples](examples/magpie/README.md) show every field, optional international fallback, and how local backups work.
 
 > [!WARNING]
 > Installing through Magpie's Plugins UI still requires a working shim or a device-token file. Run `npm run setup-shim` from the checkout (or run the platform installer) and verify with `npm run test:live`. With no usable token, eligible domestic requests stop before sending. Chat and speech return `503 turing_token_unavailable` and keep the saved sign-in.

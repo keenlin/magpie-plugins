@@ -2,7 +2,7 @@
 
 **CapyBridge** 将 [Capy AI](https://capy.ai) 接入 [Magpie](https://usemagpie.ai) 本地网关，通用适配各类 OpenAI 兼容客户端与 AI 编程助手（深度实测 DSH、Claude Code、Codex，也支持 OpenCode、Cline 等其他接入 Magpie 的 Agent），让客户端透明调用 Capy 模型与本机工具。
 
-当前版本 **1.1.0** · 供应商显示名 **Capy** · provider id `capy` · [常用配置](#常用配置) · [常见问题](#常见问题faq) · [更新记录](./CHANGELOG.md)
+当前版本 **1.1.1** · 供应商显示名 **Capy** · provider id `capy` · [常用配置](#常用配置) · [常见问题](#常见问题faq) · [更新记录](./CHANGELOG.md)
 
 这是面向 Capy 和 Magpie 的**非官方插件**，基于 [wengchengjian/magpie-capy-desktop](https://github.com/wengchengjian/magpie-capy-desktop)（MIT，0.3.18）二次开发，优先适配 DSH。详见[来源声明](./NOTICE.md)。
 
@@ -19,7 +19,7 @@
 先安装并启动 Magpie。用下面的命令固定到正式版，无需单独安装 npm 包。
 
 ```bash
-magpie plugin add github:y1297053372/magpie-capy-bridge#v1.1.0
+magpie plugin add github:y1297053372/magpie-capy-bridge#v1.1.1
 magpie plugin list
 ```
 
@@ -95,6 +95,7 @@ magpie provider models capy deepseek/deepseek-v4.1-flash-1214-ads
 
 1. 在有 README 的测试项目里问「请用只读工具确认当前目录，读出 README 的第一行，不要修改文件」。核对客户端工具卡片、目录和返回内容。
 2. 在[日志](#状态目录与日志)中找到本轮的 `mcp_sync_bridged`。确认 `serverKeys` 含 `bridge`，`toolsSource` 为 `context` 时表示使用当前会话的工具。`count` 包含一个常驻代理 `capy_bridge_call`，其名称在日志中会脱敏为 `capy_…`。若只有 1 项，说明本次没有同步其他扩展工具。
+3. 额度卡片中的「无头设备」会显示 MCP 状态。看到「未检测到 MCP 同步」时，请在 Capy 配置 `bridge` 占位 MCP 后再对话。尚未用到扩展工具时不会主动告警。
 
 **一键自检。** 在插件源码根目录运行 `node scripts/doctor.mjs` 或 `npm run doctor`，检查 Node 版本、SQLite 驱动、状态目录、缓存时间、Windows Git Bash 和代理配置。报告末尾列出 Capy 端必配清单。自检只读，默认还会请求公开版本清单，超时为 4 秒。
 
@@ -325,7 +326,7 @@ try {
 exit $exitCode
 ```
 
-`check.mjs` 包含 9 项品牌与元数据检查和全量语义测试（1.1.0 共 2717 项）。修复请附回归测试，详见 [维护约定](./AGENTS.md)。[反馈问题](https://github.com/y1297053372/magpie-capy-bridge/issues) 时请附 Magpie 和插件版本、模型 ID、复现步骤、出口地区与脱敏报错，勿附凭据、原始日志或状态文件。
+`check.mjs` 包含 9 项品牌与元数据检查和全量语义测试（1.1.1 共 2720 项）。修复请附回归测试，详见 [维护约定](./AGENTS.md)。[反馈问题](https://github.com/y1297053372/magpie-capy-bridge/issues) 时请附 Magpie 和插件版本、模型 ID、复现步骤、出口地区与脱敏报错，勿附凭据、原始日志或状态文件。
 
 ## 参考源与许可
 
