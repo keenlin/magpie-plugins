@@ -27,10 +27,11 @@ Open `http://127.0.0.1:37991/ui` in your browser. The server listens only on the
 ## Manage account records
 
 - **Add records.** Enter one email address per line or import addresses and groups from a local GPTFree v1 account pool you are authorized to manage.
-- **Find records.** Search by masked email address, account number, tag, or note. Filter by group, tag, or health status and sort by health score, image quota, or date.
-- **Organize records.** Edit tags and notes, move records between groups, or pause and resume them in bulk. To remove a record, pause it first and confirm removal.
-- **Review usage.** View image quotas, successful and failed calls, and health scores based on locally available statistics. These figures are not live checks of account availability.
-- **Review changes.** The local audit log retains up to 200 recent actions. It records the action type and number of affected records without storing email addresses, tags, or notes.
+- **Find records.** Search by masked email address, account number, tag, or note. Filter by group, tag, health, quota freshness, and image-availability state. Sort by health score, image quota, last check, last use, or failed image calls.
+- **Organize records.** Edit tags and notes, add or remove tags in bulk without replacing other account details, move records between groups, or pause and resume them in bulk. To remove a record, pause it first and confirm removal.
+- **Review usage.** See remaining image credits, how many records have recent checked quotas, records needing review, and separate text- and image-call success rates. Per-account views distinguish usable, exhausted, blocked, stale, failed, unchecked, and paused states.
+- **Refresh safely.** The optional 30-second background check reads this computer's local files only. It pauses while the page is hidden, a dialog is open, records are selected, or an action is in progress. When nothing has changed, it checks a snapshot identifier rather than downloading the account list again.
+- **Review changes.** The local audit log retains up to 200 recent actions. It records the action type and number of affected records without storing email addresses, tags, or notes. Duplicate email entries skipped during import are counted.
 
 The registry holds up to 1,000 records. You can enter up to 500 addresses at a time. Local sync runs only when you request it. It reads `pool.enc.json` with the matching `master.key` and imports only email addresses and group assignments for new records. It never writes to the source files. Both import methods check every address before saving. If any address is invalid, the entire batch is rejected.
 
@@ -70,7 +71,7 @@ To include the optional browser test, make `playwright` and its Chromium browser
 
 `npm run bench` creates temporary datasets of 100 and 1,000 synthetic accounts. It reports median (p50) and 95th-percentile (p95) latency for snapshots, API reads, and bulk updates.
 
-In one same-machine comparison, median snapshot latency for 1,000 unchanged records fell from 7.231 ms to about 0.018 ms (roughly 404x faster). HTTP reads were about 3.5x faster at that size. With 100 records, cached snapshots were about 57x faster. These results depend on the hardware, runtime, and storage. They do not imply similar gains for cold starts or disk writes.
+Performance measurements depend on the machine, runtime, and storage. The unchanged-snapshot HTTP check avoids returning an unchanged account list; it is not a speedup for cold starts, changed data, or disk-writing actions. Re-run the benchmark on your own system before comparing performance.
 
 ## License
 
