@@ -28,7 +28,7 @@
 magpie plugin add github:Persim17/magpie-coze
 ```
 
-默认安装主分支。要固定到 [v2.1.0](https://github.com/Persim17/magpie-coze/releases/tag/v2.1.0)，请改用 `magpie plugin add github:Persim17/magpie-coze#v2.1.0`。
+默认安装主分支。要固定到 [v2.1.1](https://github.com/Persim17/magpie-coze/releases/tag/v2.1.1)，请改用 `magpie plugin add github:Persim17/magpie-coze#v2.1.1`。
 
 ### 2. 登录并启用工具
 
