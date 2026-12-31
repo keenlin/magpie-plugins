@@ -12,6 +12,8 @@ https://github.com/CYoJkoY/Yoko-Magpie-GPTAccountPool
 
 Open the GPTFree account management page in Magpie to get started. The plugin interface is currently in Chinese.
 
+If the page does not open after an update, wait a few seconds and click **Reconnect**. The service retries the configured port for up to five seconds while the previous instance shuts down. If Magpie still reports a port conflict, stop any standalone copy you started or set the plugin's `port` option to an unused local port, then reload the plugin. Changing the port does not move your records.
+
 ## Run locally
 
 With Node.js 20 or later installed, run this command from the repository root:
@@ -63,6 +65,8 @@ npm test
 npm run bench
 npm pack --dry-run
 ```
+
+To include the optional browser test, make `playwright` and its Chromium browser available to Node and set `TEST_DASHBOARD=1` before running `npm test`. Set `BROWSER_CHANNEL=msedge` to use an installed Edge browser instead. The test opens the entry page in a scripts-only frame and exercises the editor against a temporary registry.
 
 `npm run bench` creates temporary datasets of 100 and 1,000 synthetic accounts. It reports median (p50) and 95th-percentile (p95) latency for snapshots, API reads, and bulk updates.
 

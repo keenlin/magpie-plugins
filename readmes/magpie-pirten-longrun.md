@@ -15,14 +15,15 @@
 | npm 包名 | `magpie-pirten-longrun` |
 | 显示名 | `Magpie Pirten 长程 LongRun` |
 | provider id | `pirten-longrun` |
-| 上游基址 | `https://free.pirten.com/v1` |
-| 协议 | OpenAI Responses，`@ai-sdk/openai` |
-| 登录方式 | Pirten API 密钥 |
+| 上游基址 | GPT 用 `https://free.pirten.com/v1`，Neon 用 `https://free.pirten.com/v1beta` |
+| 协议 | OpenAI Responses（`@ai-sdk/openai`）、Gemini 原生接口（`@ai-sdk/google`） |
+| 登录方式 | 按模型分组添加 Pirten API 密钥 |
 
 模型：
 
 - `pirten-longrun/gpt-6.3-astra`（客户端窗口 256K，输出 128K）
 - `pirten-longrun/gpt-6.2-sol`（客户端窗口 256K，输出 128K）
+- `pirten-longrun/gemini-4-neon-high`（OpenCode、Gemini CLI，文本和工具调用）
 
 插件在 `config` 钩子里强制设置 `passthrough: true`，这样 Magpie 会保留 Codex 的原始 Responses 请求以及 `session-id`、`thread-id`、`x-codex-*`、`client_metadata` 等载体，插件才能完整轮换它们。
 
@@ -93,7 +94,7 @@
 ## 出站请求约束
 
 - 普通 provider 请求只允许发往 `https://free.pirten.com` 同源地址；跨源目标直接拒绝，不携带 Pirten API key。只有显式启用 `compactionMode: "model"` 的摘要子请求会发往本机回环 `MAGPIE_ADDR` 网关；非回环地址会被拒绝并回退本地摘要。
-- 每次尝试只读取一次 `getAuth()`，重试前再读取一次最新 API key，并覆盖为 `Authorization: Bearer …`。
+- 每次请求和重试都从 `getAuth()` 读取当前分组的最新密钥。GPT 使用 `Authorization: Bearer …`，Neon 使用 `x-goog-api-key`。
 - 发往上游前删除全部 `x-magpie-*` 内部头、逐跳头，以及 `Cookie`、`Origin`、`Referer`、`Sec-*`、`X-Forwarded-*` 等浏览器来源信息。
 - GPT/Codex 请求使用官方 `codex_cli_rs` UA；输入 UA 合法且版本不低于 `0.178.0` 时保留，否则使用 `codex_cli_rs/0.178.0`。
 - 不接受 `previous_response_id` / `conversation` 续链；插件要求完整 `input` 历史并会移除这两个字段。
@@ -103,7 +104,7 @@
 
 ## 子代理
 
-模型声明 `multiAgentVersion: "v1"`。当领队使用 `pirten-longrun/*` 时，Codex 会以纯文本下发子代理任务。编码子代理可以沿用领队的 LongRun 模型。
+GPT 模型声明 `multiAgentVersion: "v1"`。当领队使用 Astra 或 Sol 时，Codex 会以纯文本下发子代理任务。编码子代理可以沿用领队的 LongRun 模型。
 
 LongRun 识别 `collab_spawn`、`thread_spawn`、`agent_job` 和 `subagent`。同一根会话下，优先用 `x-magpie-subagent` 区分子线程，其次用 Codex 的线程 ID。缺少独立线程 ID 时，用模型和首条用户输入生成摘要，相同模型和相同开头的任务可能共用别名。
 
@@ -156,7 +157,12 @@ magpie plugin add ./
 magpie plugin add magpie-pirten-longrun
 ```
 
-安装后在插件页面给 `Magpie Pirten 长程 LongRun` 粘贴 Pirten API 密钥，然后选择 `pirten-longrun/gpt-6.3-astra` 或 `pirten-longrun/gpt-6.2-sol`。
+在 Magpie 的「Magpie Pirten 长程 LongRun」中按分组添加账号。两组可以同时使用。
+
+- GPT 选择「Pirten API 密钥」，粘贴 OpenAI 分组的密钥后选择 Astra 或 Sol。
+- Neon 选择「Pirten Gemini 4 Neon 分组密钥」，粘贴 Gemini 分组的密钥。刷新 Magpie 模型列表，在 OpenCode 或 Gemini CLI 中选择 `pirten-longrun/gemini-4-neon-high`。
+
+Neon 使用 Gemini 原生接口，支持流式与非流式回复、工具调用、出站脱敏和同一会话严格绑定。浏览器 Profile 校验、长程折叠与交接、静默补轮和质量补全适用于 GPT Responses 分组。
 
 本插件使用独立 provider id `pirten-longrun`，不会覆盖已有的 `pirten` / `pirten-2` 配置，也不会自动迁移它们。
 
@@ -200,6 +206,7 @@ magpie plugin options magpie-pirten-longrun off
 | `contentGuardTerms` | `[]` | `block` / `redact` 使用的自定义高风险字面关键词（如组织名、私有域名），不区分大小写，最多 64 项、每项最多 256 字符 |
 | `contentGuardPatterns` | `[]` | `block` / `redact` 使用的自定义正则规则，格式与 `redactPatterns` 相同（字符串或 `{pattern,flags,replacement}`），最多 32 项、模式最多 256 字符 |
 | `accountProfiles` | `{}` | key 末 4 位（或 SHA-256 前缀，禁止填完整 `sk-` 密钥）到浏览器 Profile 的 1 对 1 映射表，例如 `{"d124":"Chrome/Default","182b":"Chrome/Profile 3"}`；可在 LongRun 设置面板编辑，或运行 `npm run pirten-quality -- --map-accounts` 自动生成 |
+| `pausedKeys` | `[]` | 暂停使用的 key 列表（填 key 末 4 位或 SHA-256 前缀，禁止填完整 `sk-` 密钥，如 `["182b"]`）；命中的 key 不向 Pirten 转发请求，返回带 60 秒 `Retry-After` / `resets_at` 的 `429 rate_limited` 供 Magpie 自动切换其他可用 key，静默补轮次与质量脚本（`quality-orchestrator`、`quality-repair`）也会自动跳过。可在 LongRun 设置面板勾选开关或手动编辑 |
 | `redactSecrets` | `true` | 出站自动脱敏开关（布尔值）；设为 `false` 仅关闭本地内置文本脱敏规则，不影响客户端模板占位符改写与上游敏感内容检查 |
 
 `contentGuardMode` 为 `block` / `redact` 时共用内置规则（常见版权/保密声明头、私有仓库标记）与 `contentGuardTerms` / `contentGuardPatterns`；内置规则是启发式的，可能误伤，默认 `off`。`redact` 默认将内容守卫命中片段替换为空格，不新增 `{{...}}` 占位符，且不受 `redactSecrets: false` 关闭；`block` 的本地 400 诊断只列出字段路径、规则和字符数。
