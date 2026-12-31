@@ -4,6 +4,13 @@
 
 当前版本 **1.1.2** · 供应商显示名 **Capy** · provider id `capy` · [常用配置](#常用配置) · [常见问题](#常见问题faq) · [更新记录](./CHANGELOG.md)
 
+### 为什么选 CapyBridge
+
+- **原生设备隧道 + 原生工具协议 + `bridge` 占位 MCP 动态桥接**：不靠提示词角色扮演、不靠代码块劫持、不把工具表硬塞进主轨提示词。基础命令/读写/编辑直走 Capy 原生工具通道；任意客户端的全部扩展工具、子代理、搜索工具与自定义 MCP（含中途动态解锁的工具）均通过 `mcp_sync` 与常驻代理 `capy_bridge_call` 原样透传，最大程度保留模型原生工具调用精度。
+- **全链路双向压缩体系**：① 通用识别 DSH、Claude Code、Codex、OpenCode 等客户端的 `/compact` 摘要，核对历史与工具状态后两阶段安全自动换短线程（免装脚本、默认开启）；② Capy 云端触发自动压缩时按投递回执守住边界并限时等待续流，不误中断不重复发消息；③ 可选 DSH 深度双向压缩桥接，严格隔离压缩摘要不污染主线程。
+- **一次配置，通配全部 Agent**：同一套 Capy 登录与配置，同时服务 DSH、Claude Code、Codex、OpenCode、Cline 等所有接入 Magpie 的客户端，由 Magpie 统一多账号负载均衡与额度路由。
+- **长会话工程底座**：SQLite WAL 跨重启持久化、动态记忆/目录变更增量续聊、宿主重启安全隔离恢复、短效 JWT 自动续票、Capy `0.14.1` 协议流控对齐，以及 **2,721 项**双后端离线回归测试门禁。
+
 这是面向 Capy 和 Magpie 的**非官方插件**，基于 [wengchengjian/magpie-capy-desktop](https://github.com/wengchengjian/magpie-capy-desktop)（MIT，0.3.18）二次开发，优先适配 DSH。详见[来源声明](./NOTICE.md)。
 
 ## ⚠️ 封号与使用风险

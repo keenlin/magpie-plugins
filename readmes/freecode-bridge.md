@@ -33,11 +33,11 @@
 
 | 模型 | 说明 |
 | --- | --- |
-| `desktop` | Freecode 里选的是哪个，就用哪个 |
+| `desktop` | 默认选项，固定用 DeepSeek |
 | `deepseek-4.1-flash` | 自动切换到 DeepSeek 4.1 Flash |
 | `muse-ember-1.1` | 自动切换到 Muse Ember 1.1 |
 
-Freecode 出了新模型，可以先在 Freecode 里选好，再用 `desktop`。
+Freecode 出了新模型，在 **freecode-bridge** 页面的“高级设置”里点一下 **重新连接**，就会出现在列表里。
 
 ## 它做了什么
 
