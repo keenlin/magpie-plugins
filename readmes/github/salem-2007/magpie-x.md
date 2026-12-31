@@ -46,6 +46,14 @@ curl -s -X POST http://127.0.0.1:34772/mcp -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+把 MCP 注册进 Magpie 库、发给 agent（插件本身只注册页面，这步不能省）：
+
+```bash
+magpie library mcp add x http://127.0.0.1:34772/mcp --local
+magpie library mcp agents x codex   # 换成你的 agent 名，多个用逗号分隔
+magpie library sync
+```
+
 可选环境变量：`MAGPIE_X_PYTHON`、`MAGPIE_X_SERVER` 覆盖 Python 与上游 server.py 路径；插件 options 可改 `port` / `python` / `server`。
 
 ## 结构
