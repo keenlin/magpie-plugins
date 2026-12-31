@@ -25,7 +25,7 @@
 
 <img alt="文本榜：同一张表换成理解与写作的八个维度" src="docs/screenshot-writing.png">
 
-<sub>截图中的供应商为演示数据，评分取自 2026-12-25 的 modeldial.com 榜单。</sub>
+<sub>截图中的供应商为演示数据，评分取自 2026-12-31 的 modeldial.com 榜单。</sub>
 
 ## 说明
 
