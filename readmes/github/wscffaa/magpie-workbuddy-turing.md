@@ -273,7 +273,7 @@ npm run configure-magpie
 - **Windows 上 SDK 的 `variant` 校验失败怎么办？** 检查 SDK 根目录和 `build\Release` 中的 `turing-sdk-variant.json`。每份现有文件都必须是有效的 JSON，且包含 `"variant": "domestic"`。
 - **如何卸载桥接模块？** 在项目目录运行 `npm run uninstall-shim`。Windows 通过 PowerShell 只移除已识别的桥接文件和 SDK 目录联接，保留其他文件和 WorkBuddy 安装目录。macOS / Linux 调用 `bash scripts/uninstall-shim.sh` 移除整个桥接目录。
 - **跑单元测试（无需安装客户端）：** `npm test`。
-- **如何运行本机自检？** 运行 `npm run test:live`。成功时 JSON 只包含 `ok`、平台、运行模式、令牌长度、首次获取和缓存命中的耗时。
+- **如何运行本机自检？** 运行 `npm run test:live`。成功时 JSON 包含 `ok`、平台、运行模式、令牌长度、首次获取和缓存命中的耗时。文件模式还报告所读文件的修改时间 `fileMtimeMs`（Unix 毫秒）。可与签发端的写入时间对照检查挂载。令牌有效性和 OAuth 会话状态由 WorkBuddy 服务端判定。
 
 </details>
 
