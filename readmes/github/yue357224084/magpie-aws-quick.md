@@ -132,7 +132,7 @@ Key 用 `bun bin/cli.mjs status` 查看，仅在自己的终端使用，不要�
 - Agent2API/Magpie 的并发默认值均为 2；用户在供应商设置里手动指定的值会覆盖默认值。本地独立网关不提供额外并发队列。
 - Amazon Quick 每轮会带上它自己的一大段系统提示词，所以 token 数看起来很大；额度按它的 credits 算。
 
-运行回归：`bun run test`（普通 `bun test`，当前 779 项、7 个文件）。本次快照在 Windows Bun 1.4.2 上本地模拟服务全部通过；232 真实账号受控验收结果与未验证项见部署状态文档。Windows CC Switch 长链接仅验证了原生 argv，尚未实际唤起或导入。历史基线复核见 [docs/AUDIT.md](docs/AUDIT.md)（2026-12-22，仅历史记录，不代表当前 0.5.25 验收），当前版本变更见 [CHANGELOG.md](CHANGELOG.md) 与部署状态文档；全部选项见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)，安全边界见 [SECURITY.md](SECURITY.md)。
+运行回归：`bun run test`（普通 `bun test`，当前 785 项、7 个文件）。本次快照在 Windows Bun 1.4.2 上本地模拟服务全部通过；232 真实账号受控验收结果与未验证项见部署状态文档。Windows CC Switch 长链接仅验证了原生 argv，尚未实际唤起或导入。历史基线复核见 [docs/AUDIT.md](docs/AUDIT.md)（2026-12-22，仅历史记录，不代表当前 0.5.26 验收），当前版本变更见 [CHANGELOG.md](CHANGELOG.md) 与部署状态文档；全部选项见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 找我
 
