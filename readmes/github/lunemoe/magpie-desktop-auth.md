@@ -50,7 +50,7 @@ magpie plugin login desktop-auth
 
 上下文上限是模型规格，不是保证每次可用满的输入额度。实际可用输入会扣除输出预留和工具调用占用，服务端实时限制与内置种子值冲突时以实时值为准。
 
-如果推理返回 `403 device_verification_required`（提示无法验证这台设备），插件会用同一设备身份调用 `get-session` 登记后重试一次。服务端校验的是机器身份里的 `c.os_machine`（机器标识的哈希）是否与账号在官方桌面端登记过的设备一致：在已登记过桌面端的同一台机器上，纯浏览器登录即可通过；账号从未在任何桌面端登录过时，需要先在任意一台机器登录一次官方桌面端（仅一次），再把设备身份包复制到目标主机。
+如果推理返回 `403 device_verification_required`（提示无法验证这台设备），说明当前令牌没有绑定这台设备。0.7.1 起插件的设备码申请、令牌轮询、刷新令牌与 `get-session` 都会携带机器身份，**纯浏览器登录即可登记新设备，无需安装或登录官方桌面端**（已用全新随机强设备身份实测：浏览器批准后推理直接返回 200）。插件在遇到该错误时也会用同一设备身份调用 `get-session` 登记并重试一次。
 
 升级到 0.7.1 及以上版本后，旧登录令牌是在登录请求尚未携带机器身份时签发的，必须重新登录一次让新令牌绑定设备身份：
 
@@ -61,7 +61,7 @@ magpie plugin login desktop-auth
 magpie provider test desktop-auth
 ```
 
-如果重新登录后仍返回 `403 device_verification_required`，再使用下面的设备身份包方案。
+如果重新登录后仍返回 `403 device_verification_required`，再使用下面的可选设备身份包兜底方案。
 
 查看额度与切换路由：
 
@@ -71,9 +71,9 @@ magpie provider set desktop-auth routing=usage
 magpie provider set desktop-auth routing=rotate
 ```
 
-## 复用桌面端已校验设备（如远程 Linux 主机）
+## 可选：复用桌面端设备身份（兼容旧账号或特殊情况）
 
-在已安装并登录官方桌面端的机器上导出设备身份：
+纯浏览器登录已可完成设备登记，通常不需要本节。仅在重登后仍被拒时，可在已登录官方桌面端的机器上导出设备身份作为兜底：
 
 ```sh
 npm run export-device -- --install
