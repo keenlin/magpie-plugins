@@ -4,9 +4,9 @@ GPTFree Account Pool combines an encrypted account dashboard with a native Magpi
 
 ## Provider model discovery
 
-- All registered accounts may connect to the provider. Model discovery and Responses requests use valid Codex OAuth credentials or existing ChatGPT web access tokens; a separate OAuth sign-in is not required for accounts whose web tokens are accepted by the upstream Codex endpoint.
-- Valid OAuth access tokens take precedence. If OAuth credentials are missing, expired or excluded by their authorization state, a valid, identity-matching web access token can be used instead. Web tokens remain separately encrypted and are never sent to the OAuth refresh endpoint.
-- Models are read from the real upstream catalog, not a built-in list. Catalog permissions are tied to the selected credentials and are invalidated when selection changes. Passwords, TOTP codes and session cookies alone are not access tokens: log in explicitly before fetching models. Upstream authorization failures remain failures and are not treated as model availability.
+- All registered accounts may connect locally, but this adapter's model discovery and chat/drawing requests require Codex OAuth authorization. A ChatGPT web session is not a Codex authorization, even if the catalog endpoint returns HTTP 200. Web-only accounts are marked `web-session-only` and receive `codex_authorization_required` before any upstream drawing request.
+- Expired Codex credentials use their own supported OAuth refresh flow; invalid or paused credentials never fall back to a web session. Separately encrypted web credentials remain available for web image-quota checks and are never sent to the Codex Responses or OAuth refresh endpoint.
+- Conversation models are read from the real upstream Codex catalog. Catalog permissions are tied to the selected credentials and are invalidated when eligibility changes. The single GPT Image entry is a hosted tool adapter, not a discovered versioned web image model. Model discovery is not proof that a subsequent drawing request is authorized.
 
 ## 1.14.0 — bounded account-pool work and lower idle activity
 
