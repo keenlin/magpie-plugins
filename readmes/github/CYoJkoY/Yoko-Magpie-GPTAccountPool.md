@@ -2,6 +2,13 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available Codex models, and send Responses requests directly from Magpie. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+## 1.12.4 — connect official web sessions without Codex OAuth
+
+- **Saved passwords and 2FA secrets are not logged-in sessions.** Such records cannot query an authenticated quota endpoint until the user completes official web login. A login in a separate browser is not automatically shared with this plugin.
+- Use **网页登录会话**, sign in to the intended account at `https://chatgpt.com/`, then open `https://chatgpt.com/api/auth/session` in the same browser. Paste the complete JSON into the local import dialog. Do not send it to chat, logs or issues. Empty, mismatched or invalid session records are rejected; expired sessions require a new official login. Multiple sessions can be imported as a JSON array or JSONL.
+- Official session JSON is mapped to separately encrypted web credentials, keyed by its user email. Updating web credentials preserves existing passwords, 2FA and Codex credentials. Web credentials permit quota checks only, not Codex provider access, and are never sent to the OAuth token endpoint. Quota checks still validate the token's account identity.
+- The quota panel now explains missing web-login credentials and links directly to the web-session import workflow. It does not attempt password automation, capture unrelated browser cookies or bypass official verification.
+
 ## 1.12.3 — query quota without Codex OAuth
 
 - ChatGPT web image-quota queries do **not** require Codex OAuth authorization. The Codex authorization badge only describes provider access, not whether web quota can be queried.
