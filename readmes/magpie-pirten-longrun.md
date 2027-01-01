@@ -260,7 +260,7 @@ magpie plugin options magpie-pirten-longrun off
 | `qualityRepairEffort` | `"low"` | 质量补全推理档位，需被所选模型支持 |
 | `qualityRepairPrompt` | 默认池首条短提示 | 单条自定义质量补全提示（未设置 `qualityRepairPrompts` 且修改该项时优先使用） |
 | `qualityRepairPrompts` | 6 条内置只读短提示 | 质量补全随机抽取的只读短任务指令池 |
-| `qualityRepairPromptPrefix` | `"[quality-repair]"` | 追加到追问指令开头的固定前缀，便于 grep 检索；设为 `""` 可关闭 |
+| `qualityRepairPromptPrefix` | `""` | 可选的自定义追问前缀（默认关闭，不向会话注入自动化标记） |
 | `qualityRepairTimeoutMs` | `120000` | 质量修复脚本单次续跑的超时时间（毫秒） |
 | `strictAccountBinding` | `true` | 多账号严格绑定开关：同一会话及其子代理/Fork 锁定在发起时的 key（拒绝跨 key 路由与跨 key 重试），不要求浏览器 Profile；质量脚本所需的 key→Profile 对应关系由后台自动对齐，缺失、过期或冲突时 fail-closed。旧的手工 `accountProfiles` 配置继续兼容并优先 |
 | `allowSubagents` | `false` | 子代理支持开关（默认关闭）：关闭时拦截子代理/Guardian 请求（返回 400，零上游出站）并确定性保序剥离主会话 `tools`/`additional_tools` 中的子代理工具，让全部任务在单一主会话内连续完成以最大化 Prompt Cache 命中率；设为 `true` 可临时恢复子代理放行 |
@@ -338,7 +338,7 @@ npm run quality-repair -- --session 01a2bbd6-1da6-7d73-b79a-e13b64a12ae5 --recor
 - **账号与并发**　`--concurrency <N>` 默认 4，最大 10。已识别的账号各自串行，遇到 429 或账号暂停时推迟该账号的后续会话。账号暂停截止时间写入状态文件，重启后继续生效。`--scan-local --all-accounts` 按 `sessions.json` 归属派发。`--key` 或 `--browser-profile` 限定账号，归属不明或不符时跳过。共享 repair-home 按账号选择 `CODEX_HOME`。
 - 干跑输出会直接展示每条命中的匹配方式（`task_complete` / `usage_event` / `window_fallback` 及毫秒误差）、`repair=fork|rewind`、`model`、`cwd` 与首条用户消息摘要，便于 `--apply` 前逐条核对。
 - `--session <uuid> --recorded-at <ISO>` 限定会话和质量记录，仍须通过时间、轮次和账号匹配。自动补轮最多选择已有 99 轮助手回复的会话。
-- 每条会话只追加一条短只读追问，默认从内置 6 条不同审查视角（风险验证、边界条件、回退影响、未证实假设、验收标准、并发/异常隐患）的只读短提示中**随机抽取**，并自动加上便于 grep 的前缀 `[quality-repair]`（如 `[quality-repair] 请基于刚才的结论...`；已有相同前缀时不重复拼接）。默认使用 `pirten-longrun/gpt-6.3-astra`、`--effort low` 和 120 秒超时。`--provider`、`--model`、`--effort`、`--prompt`（可重复传入组成随机池）、`--prompt-prefix`（传 `""` 可关闭前缀）、`--timeout-ms` 和环境变量 `QUALITY_REPAIR_PROVIDER/MODEL/EFFORT/PROMPT/PROMPT_PREFIX/TIMEOUT_MS` 均可覆盖；模型与 provider 仍只允许 Pirten 自有项，例如 `pirten/gpt-6.3-astra`、`pirten-2/gpt-6.2-sol`。
+- 每条会话只追加一条短只读追问，默认从内置 6 条不同审查视角（风险验证、边界条件、回退影响、未证实假设、验收标准、并发/异常隐患）的只读短提示中**随机抽取**，默认不添加任何自动化前缀（需要检索标记时可用 `--prompt-prefix` 自行配置）。默认使用 `pirten-longrun/gpt-6.3-astra`、`--effort low` 和 120 秒超时。`--provider`、`--model`、`--effort`、`--prompt`（可重复传入组成随机池）、`--prompt-prefix`、`--timeout-ms` 和环境变量 `QUALITY_REPAIR_PROVIDER/MODEL/EFFORT/PROMPT/PROMPT_PREFIX/TIMEOUT_MS` 均可覆盖；模型与 provider 仍只允许 Pirten 自有项，例如 `pirten/gpt-6.3-astra`、`pirten-2/gpt-6.2-sol`。
 - 模型优先级为 CLI > 环境变量 > Magpie 插件 Options > 内置默认值。脚本默认通过 `magpie data` 找到当前 Magpie 数据目录并读取 `plugins.json` 里本插件的 `options`；也可用 `--plugin-options-file` 或 `MAGPIE_PLUGINS_FILE` 显式指定选项 JSON 或 `plugins.json`。
 - **验收与重试**　CLI 和编排器默认共用 `quality-repair-state.json`，按客户端和会话 ID 去重。执行前复查会话内容与活动状态。原追问得到有效回复、正常收尾，且至少 2 轮有效用户、15 至 100 轮助手，才标为 `applied`。后续远程模式运行 `--apply` 或编排器检查质量记录时，唯一匹配且未撤回的 `pass` 才标为 `confirmed`，每条记录仅确认一次。超时、回复不完整或未达标记为 `partial`，需人工复查。`--retry-failed` 只重试 `failed`。
 - 显式指定账号或令牌文件时优先使用指定来源，单账号至多传入一个 `--auth-token-file`。其余情况依次读取 `PIRTEN_AUTH_TOKEN`、`PIRTEN_AUTH_TOKEN_FILE` 和本机浏览器里 `free.pirten.com` 的 `auth_token`（复用 `scripts/pirten-quality.mjs`，不读取其它站点 JWT）。请求使用与浏览器版本匹配的完整 UA，自动沿用系统代理；登录态过期时提示重新登录。
@@ -430,7 +430,7 @@ npm run task-runner -- --tasks tasks.json --quality-mode lenient --apply --verif
 
 ## 多轮无人值守编排器
 
-容器模式先运行 `node scripts/setup-sandbox.mjs --check --json` 查看计划。Windows 支持通过 winget 安装，Podman 可选择 WSL 或 Hyper-V。Linux 和 macOS 需预装 Podman 或 Docker。Linux 直接使用本机引擎，macOS 由 Podman 选择虚拟机后端。若 `plan.blocked` 有内容，先按提示处理。确认计划后运行 `node scripts/setup-sandbox.mjs --authorized` 初始化并构建镜像。
+容器模式先运行 `node scripts/setup-sandbox.mjs --check --json` 查看计划。Windows 支持通过 winget 安装，Podman 可选择 WSL 或 Hyper-V。Linux 和 macOS 需预装 Podman 或 Docker。Linux 直接使用本机引擎，macOS 由 Podman 选择虚拟机后端。若 `plan.blocked` 有内容，先按提示处理。确认计划后运行 `node scripts/setup-sandbox.mjs --authorized` 初始化并构建镜像。沙箱镜像只保留 Node/npm、Go、Python（pip/venv/pytest）、Git、ripgrep、jq 等最小工具链，不含 C/C++ 编译链；Worker 与模型侧车容器显式关闭宿主代理环境注入。容器内的 Worker 默认禁止公网：只接入 internal 网络，模型请求仅通过固定转发到本地运行时/网关端口的代理侧车发出，内部网络或侧车异常时拒绝启动。
 
 `scripts/quality-orchestrator.mjs`（`npm run quality-orchestrator`）在 `task-runner` 之上提供完整多轮状态机、门禁等待、自动重跑/替换、进程守护与磁盘回收。它不另建 worktree 或干净副本，所有任务直接使用清单里的原项目目录；GitHub 发现只浅克隆到 campaign 的 `repos/`。
 
@@ -475,7 +475,7 @@ npm run quality-orchestrator -- track stop owner/repo --reason "maintenance"
 
 零配置快启（如 `--account <id>` / `--all-accounts`）默认使用 `source.type = "curated-pool"` 固定高置信度开源池；可传 `--repos a/b,c/d` 或 `--repos-file <file>` 限定为指定仓库，传 `--reuse-repos` 允许按不同工程视角复用同仓，或显式传 `--github-search` 切回动态 GitHub 搜索。运行期命中许可、授权或安全策略拦截时，编排器将错误归类为 `repo_denied`（不误停账号）、写入全局 `repo-denylist.json`、立即清理队列中同仓待跑任务并自动替换下一仓库。
 
-单仓深度 `track` 模式面向单个目标仓库自动维护主镜像（`<campaign>/mirror`）、Monorepo 子包画像（`repo-profile.json`）与翻页分诊队列（`issue-queue.json`，过滤真机/硬件类与非 Bug 提案、自动校验子包工具链），并为每个 Issue 创建独立 `git worktree`、固定运行目录（`<campaign>/runs/issue-<N>/`）与 `fix/issue-<N>-<slug>` 分支并行修复（默认同仓 2 并发、最多 3 个活跃 PR、单阶段 30 分钟超时）。运行期间实时更新 `tracker-state.json` 的阶段心跳（`baseline` → `turn1_repro` → `regression_check` → `turn2_fix` → `self_correction` → `submit_pr`），每轮及 `skip`/`retry`/`stop` 后自动生成可读 Markdown 战报 `<campaign>/SUMMARY.md`，并配套 `track status` / `track watch --until-done --compact` / `track queue` / `track skip` / `track retry` / `track stop` / `track summary` 全套交互子命令（通用 AI 技能位于 `skills/oss-autopilot/`）。超时记录为 `timeout_resumable` 而非 `fix_failed`，下一轮自动最高优先级带 `--retry-failed` 从原 worktree 与原会话续跑。默认走完整外部贡献闭环（fork → push → Draft PR → 巡检 CI/Review 反馈自动修复推送 → 合并后清理 worktree，传 `--auto-promote` 可在 CI 全绿后自动转 Ready）；若仓库 `CONTRIBUTING.md` 声明拒收外部 PR 或禁 AI PR，或用户传 `--no-submit-pr`，则自动降级为本地分支 + `.patch` + 诊断报告；copyleft 仓库默认拦截，仅显式传 `--allow-copyleft` 才放行。
+单仓深度 `track` 模式面向单个目标仓库自动维护主镜像（`<campaign>/mirror`）、Monorepo 子包画像（`repo-profile.json`）与翻页分诊队列（`issue-queue.json`，过滤真机/硬件类与非 Bug 提案、自动校验子包工具链），并为每个 Issue 创建独立克隆 worktree（容器内只挂载为 `/workspace`，不共享 mirror 引用）、固定运行目录（`<campaign>/runs/issue-<N>/`）与 `fix/issue-<N>-<slug>` 分支并行修复（默认同仓 2 并发、最多 3 个活跃 PR、单阶段 30 分钟超时）。运行期间实时更新 `tracker-state.json` 的阶段心跳（`baseline` → `turn1_repro` → `regression_check` → `turn2_fix` → `self_correction` → `submit_pr`），每轮及 `skip`/`retry`/`stop` 后自动生成可读 Markdown 战报 `<campaign>/SUMMARY.md`，并配套 `track status` / `track watch --until-done --compact` / `track queue` / `track skip` / `track retry` / `track stop` / `track summary` 全套交互子命令（通用 AI 技能位于 `skills/oss-autopilot/`）。超时记录为 `timeout_resumable` 而非 `fix_failed`，下一轮自动最高优先级带 `--retry-failed` 从原 worktree 与原会话续跑。默认走完整外部贡献闭环（fork → push → Draft PR → 巡检 CI/Review 反馈自动修复推送 → 合并后清理 worktree，传 `--auto-promote` 可在 CI 全绿后自动转 Ready）；若仓库 `CONTRIBUTING.md` 声明拒收外部 PR 或禁 AI PR，或用户传 `--no-submit-pr`，则自动降级为本地分支 + `.patch` + 诊断报告；copyleft 仓库默认拦截，仅显式传 `--allow-copyleft` 才放行。
 
 默认启用跨轮流式调度。`tasksPerRound` 控制每轮选取和汇总的任务数，`maxRounds` 限制开出的总轮数（含活动轮，0 为不限）。`concurrency` 是单账号上限，受账号探针额度约束，`maxConcurrency` 是整个 campaign 的并发上限。下面两个账号各可运行 2 个任务，全局最多 4 个。第 1 轮中任意一个任务结束，空闲槽位就能开始第 2 轮的任务。显式设置 `roundPauseMs > 0` 会等当前轮完成并按配置间隔开下一轮。
 
