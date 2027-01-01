@@ -2,6 +2,18 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available Codex models, and send Responses requests directly from Magpie. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+## 1.14.0 — bounded account-pool work and lower idle activity
+
+- Serialize pool writes and decrypt the encrypted vault once per internal transaction, instead of doing a read/decrypt followed by a second read/decrypt. External dashboard revisions still reject stale writes.
+- Coalesce simultaneous provider-usage records into one vault check and atomic statistics update. Preserve exact per-account success/failure counts; bound each batch to the vault's 1,000-account limit and keep later batches serialized.
+- Avoid exceptions, split arrays, and temporary filtered arrays on ordinary absent/opaque JWT expiration checks; inspect JWT payload only when a token contains one.
+- Scan routing candidates once without allocating eligible/matching/candidate arrays or sorting; preserve model filtering, fair oldest-use selection, active-call checks, and cooldowns.
+- Stop optional 30-second dashboard polling while its document is hidden; resume a single timer when visible, keep existing heartbeat suspension, and do not change image/video/GPU rendering or increase concurrency.
+- Differential five-sample Node 22 hot-path benchmark (1,000 usage records; 1,000-account snapshot; single-process CPU and peak RSS) showed 206.65× on empty-token expiration, 533.72× for burst usage recording, and 6.06× on ten repeated 1,000-account snapshot builds. Burst peak RSS fell from 55.71 to 44.40 MiB; snapshot peak RSS fell from 77.31 to 67.25 MiB. JWT expiration improved 1.34×. Serial-usage wall time improved 1.32× while peak RSS increased from 48.55 to 50.98 MiB in this synthetic benchmark. These are measured microbenchmarks, **not** a 100× whole-app, GPU, background-server, or every-workload guarantee. Results vary by host.
+- UI stress measurements at 100, 500 and 1,000 accounts retain only 25 visible rows and 2,319 DOM nodes at each size; measured retained browser JS heaps were approximately 1.76, 1.97 and 2.20 MiB, respectively. This is a browser-specific measured workload, not a whole-process memory limit or GPU benchmark.
+- A hidden dashboard now suspends optional polling entirely. No new GPU work is introduced; actual GPU utilization has not been measured and is not claimed as unchanged or reduced.
+- Added concurrent usage, transaction lock, rotation, expiration, and background-timer regressions. Run `npm run bench:hotpaths -- --baseline <clean-1.13.2-checkout> --samples 5 --events 1000` for comparable CPU, peak RSS, and latency results. No compiler, polling worker, GPU task, or extra persistent cache is introduced.
+
 ## 1.13.2 — stop misclassifying normal password pages as verification challenges
 
 - Fixed the login blocker behind password-only accounts: normal login pages can load background security scripts. Script URLs, script contents, styles, templates and comments no longer count as visible verification challenges.
