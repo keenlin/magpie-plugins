@@ -2,12 +2,20 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available Codex models, and send Responses requests directly from Magpie. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+## 1.13.2 — stop misclassifying normal password pages as verification challenges
+
+- Fixed the login blocker behind password-only accounts: normal login pages can load background security scripts. Script URLs, script contents, styles, templates and comments no longer count as visible verification challenges.
+- Actual visible challenge pages, `Cf-Mitigated: challenge` responses and official security errors still stop login. No challenge solver or verification bypass is included.
+- A previously failing password-only account completed the real login flow, securely saved its web session and returned **25 remaining images**. No Codex OAuth authorization or image-generation request was needed.
+- Full real-vault acceptance now returns numeric quotas for **45/100 accounts** (previously 1/100): **44 of the previously failing 99** are fixed. Four more accounts have working sessions but no numeric image limit in the response; 51 still cannot complete login. This is not a claim that all 99 accounts are fixed.
+- Regression coverage exercises ordinary password/TOTP login with passive scripts and verifies that actual challenge responses stop before password submission. [Real-account acceptance results and limits](docs/upstream-bulk-quota.md#验证方法).
+
 ## 1.13.1 — route existing-token queries through the upstream transport
 
 - **仅查已有会话** now uses the same `curl_cffi` transport and `conversation/init` protocol as bulk login for existing access tokens. Previously this button still used the older Node HTTP path. Session-cookie-only imports retain their existing session exchange.
 - This action never submits passwords, performs OAuth refresh, or replaces credentials. Python dependencies are prepared only when an eligible access token needs querying, not for password-only or session-cookie-only records.
 - Network queries remain bounded and concurrent; vault read/modify/write operations within each maintenance instance are queued to avoid self-contention during large batches. Cross-process revision checks and locks remain in place.
-- A local production-path batch check processed 100 stored accounts: one existing token returned **5 remaining images**, while 99 accounts without logged-in sessions were skipped. No passwords or refresh tokens were attempted and credentials were unchanged. This verifies one real account, not all 100 accounts; official verification still blocks password-only login in the tested environment.
+- A local production-path batch check processed 100 stored accounts: one existing token returned **5 remaining images**, while 99 accounts without logged-in sessions were skipped. No passwords or refresh tokens were attempted and credentials were unchanged. This verified one real account, not all 100 accounts. The password-page false positive discovered later is fixed in 1.13.2.
 
 ## 1.13.0 — explicit bulk web login and image quota
 
