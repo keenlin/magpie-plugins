@@ -24,9 +24,11 @@
 
 插件采用原生模型列表集成（Pure Native）。Magpie 将勾选的模型同步到私有文件 `~/.config/magpie-agy-byom/agent-state.json`。插件只设置一个启动变量 `CLOUD_CODE_URL`，在 Antigravity 查询 Cloud Code 模型列表时加入授权模型，保留 Google 原有的模型、默认选择和配额。插件不读写 Antigravity 的 `settings.json`。
 
-- **服务运行中，智能体未连接**　请检查第二步。仅启用插件时，仍可使用原生 Google 模型。断开连接、共享列表为空或状态无效时，插件不开放任何 Magpie 模型，直连 Gemini 接口也遵循同一规则。
-- **已连接，但某个模型没有出现**　检查智能体的共享范围。明确声明上下文少于 16,000 个 token 的模型会被过滤。调整共享范围后重新打开模型选择器，再刷新状态页。
-- **提示 `Unknown or unavailable Magpie model`**　旧对话可能引用了已移除的模型或槽位。重新选择可用模型。无法解析的 Magpie 标识会在本机返回 400，避免把提示词发往 Google。
+插件将 Magpie 为每个模型配置的上下文窗口和最大输出长度原样传给 Antigravity。只有在 Magpie 未提供有效值时，插件才为对应项使用默认值。上下文窗口默认为 200,000 个 token，最大输出长度默认为 32,768 个 token。
+
+- **服务运行中，智能体未连接**　请检查第二步。仅启用插件时，仍可使用原生 Google 模型。断开连接、共享列表为空或状态无效时，插件不开放任何 Magpie 模型。
+- **已连接，但某个模型没有出现**　请在智能体的共享列表中确认已勾选该模型。调整共享范围后重新打开模型选择器，再刷新状态页。
+- **提示 `Unknown or unavailable Magpie model`**　当前对话可能引用了已移除的模型或已停用的槽位。请重新选择可用模型。无法解析的 Magpie 标识会在本机返回 400，避免把提示词发往 Google。
 - **状态页打不开**　检查插件开关和 `3426` 端口占用。若保存设置后插件尚未重载，请重启 Magpie。
 
 ## 插件设置
@@ -36,11 +38,12 @@
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
 | Magpie 网关端口 | `3425` | 范围为 `1024` 至 `65535`，保留端口 `3426` 除外。智能体提供的有效本机网关地址优先 |
-| 响应/流空闲超时 | `120000` 毫秒 | 可设为 5 秒至 10 分钟。收到响应头和每个数据块后重新计时，活跃的长流可持续运行 |
 | 模型列表缓存时间 | `15000` 毫秒 | 独立运行时缓存网关列表 1 秒至 5 分钟。智能体共享范围在下次请求时重新检查 |
 | 自动配置 Antigravity 环境 | `app` | `shellMode` 可选 `app`、`all` 或 `off`，详见下表 |
 | Google 请求转发方式 | `auto` | `googleTransport` 可选自动优先 Go 转发器，或 `fetch` 仅使用 JavaScript 并禁用下载 |
-| 跨模型工具调用签名恢复 | 开启 | `thoughtSignatureStore` 只为相同会话、基础模型和工具调用恢复匹配的签名 |
+| 工具调用签名恢复 | 开启 | `thoughtSignatureStore` 只为相同会话、基础模型和工具调用恢复匹配的签名 |
+
+生成请求的超时由 Magpie 和 Antigravity 控制。流式响应暂时没有新数据时，插件会继续等待。客户端断开连接时，插件会取消对应的上游请求。
 
 ### Google 请求转发方式
 
@@ -50,7 +53,7 @@
 - 下载期间、没有对应版本或校验失败时，服务可以继续通过 `fetch()` 工作。转发器就绪后，后续请求自动切换。已交给转发器的请求若中途失败，不会自动重发。状态页会显示当前方式。
 - 如需自行编译，在源码目录用 Node.js 22+ 和 Go 1.27+ 运行 `npm run build:transport`，再重载插件。运行 `npm run build:transport -- --check` 可查看本机程序的 SHA-256。
 
-### 环境配置与升级
+### 环境配置
 
 | 模式 | Linux 和 macOS | Windows |
 | --- | --- | --- |
@@ -58,11 +61,7 @@
 | `all` 应用和终端 | 同时配置登录环境与 zsh 或 bash 的交互式终端，供 `agy` 使用 | 与 `app` 相同，同一用户的其他程序也可能继承该变量 |
 | `off` 关闭自动配置 | 删除启用标记并移除托管代码块 | 恢复仍由插件管理的用户变量，保留外部修改 |
 
-Linux 和 macOS 需要 `curl` 及可写的 Shell 配置。只有本机服务在 0.5 秒内通过身份和状态检查时才设置变量。Windows 通过 PowerShell 管理当前用户环境，正常退出时同步恢复。旧版 `autoConfigureShellHook: false` 会映射到 `off`。
-
-升级前，若旧版智能体正在管理 Antigravity 设置，请先在旧版断开连接，让 Magpie 恢复其管理的条目。新版本停止设置 `GOOGLE_GEMINI_BASE_URL` 和占位 `GEMINI_API_KEY`。POSIX 系统重载环境脚本后请新开终端。Windows 会根据旧版恢复记录核对并还原仍受管理的值，保留用户后来设置的密钥。
-
-从 [minhdevtry/agy-byom](https://github.com/minhdevtry/agy-byom) 切换时，请先停用原来的环境配置和服务，避免争用 `CLOUD_CODE_URL`。插件只清理值恰好为 `http://127.0.0.1:24180` 的旧 `AICODE_ENDPOINT_URL`，保留其他地址、脚本和备份。
+Linux 和 macOS 需要 `curl` 及可写的 Shell 配置。只有本机服务在 0.5 秒内通过身份和状态检查时才设置变量。Windows 通过 PowerShell 管理当前用户的 `CLOUD_CODE_URL`，插件正常退出时会同步恢复该变量。
 
 ### 暂停使用或卸载
 
@@ -95,7 +94,8 @@ npm run smoke -- --skip-live-gen
 
 ## 致谢与参考项目
 
-- **[minhdevtry/agy-byom](https://github.com/minhdevtry/agy-byom)** 是本项目的主要灵感来源。`v1internal` 模型列表合并、`MODEL_PLACEHOLDER_M*` 槽位分配、Cloud Code 与 `gemini-api://` 双入口路由，以及跨平台设置 `CLOUD_CODE_URL` 的方案均参考了该项目。
+- **[minhdevtry/agy-byom](https://github.com/minhdevtry/agy-byom)** 是本项目的主要灵感来源。`v1internal` 模型列表合并、`MODEL_PLACEHOLDER_M*` 槽位分配以及跨平台设置 `CLOUD_CODE_URL` 的方案均参考了该项目。
+- **[hina1016/magpie-agy-native](https://github.com/hina1016/magpie-agy-native)** 的原生集成方案仅用 `CLOUD_CODE_URL` 配置路由，模型条目使用 `API_PROVIDER_OPENAI_RESPONSES_VERTEX` 并省略 `modelUrl`。本插件借鉴了这一方案，也参考了该项目的私有智能体状态文件和仅依赖 Go 标准库的转发器设计。
 - **[yetone/magpie](https://github.com/yetone/magpie)** 提供本机 AI 网关和原生插件运行环境，包括 `agent`、`panels` 与 Bun `main` 宿主。
 - **[google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli)** 的客户端实现为 Cloud Code `v1internal` 请求、响应及服务器发送事件（SSE）的格式提供了参考。
 - **[NoeFabris/opencode-antigravity-auth](https://github.com/NoeFabris/opencode-antigravity-auth)** 为 `fetchAvailableModels` 接口的请求和响应结构提供了参考。
