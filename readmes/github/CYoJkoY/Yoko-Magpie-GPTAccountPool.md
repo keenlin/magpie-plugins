@@ -2,6 +2,21 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available Codex models, and send Responses requests directly from Magpie. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+## 1.13.1 — route existing-token queries through the upstream transport
+
+- **仅查已有会话** now uses the same `curl_cffi` transport and `conversation/init` protocol as bulk login for existing access tokens. Previously this button still used the older Node HTTP path. Session-cookie-only imports retain their existing session exchange.
+- This action never submits passwords, performs OAuth refresh, or replaces credentials. Python dependencies are prepared only when an eligible access token needs querying, not for password-only or session-cookie-only records.
+- Network queries remain bounded and concurrent; vault read/modify/write operations within each maintenance instance are queued to avoid self-contention during large batches. Cross-process revision checks and locks remain in place.
+- A local production-path batch check processed 100 stored accounts: one existing token returned **5 remaining images**, while 99 accounts without logged-in sessions were skipped. No passwords or refresh tokens were attempted and credentials were unchanged. This verifies one real account, not all 100 accounts; official verification still blocks password-only login in the tested environment.
+
+## 1.13.0 — explicit bulk web login and image quota
+
+- Password/2FA imports can request bulk login without Codex OAuth: open **查生图额度**, then explicitly click **批量登录并查额度**. It uses the platform web-login and `conversation/init` quota endpoints verified in all three requested upstream projects. Accounts accepted by official login no longer need individual session imports; official verification can still prevent login.
+- Python 3.10+ is required for token-based quota checks and explicit bulk login. The first eligible run prepares a private environment with pinned `curl_cffi`; no application installer is generated. Existing-token checks remain available as **仅查已有会话** and never attempt password login. Bulk password login never starts from scheduled maintenance.
+- Web tokens are encrypted and saved before quota requests, separately from Codex credentials. At most two accounts run concurrently; progress, cancellation, cooldowns, `Retry-After` and safe per-account failures are supported. Quota-only actions never delete accounts or reset Codex authorization.
+- Official verification, email codes and unsupported regions are reported honestly, not bypassed. Common region/proxy failures stop further bulk logins; unreported balances remain unknown rather than zero. A passing simulated protocol test is not proof of a real account balance.
+- [Pinned upstream evidence, runtime configuration and validation limits](docs/upstream-bulk-quota.md).
+
 ## 1.12.4 — connect official web sessions without Codex OAuth
 
 - **Saved passwords and 2FA secrets are not logged-in sessions.** Such records cannot query an authenticated quota endpoint until the user completes official web login. A login in a separate browser is not automatically shared with this plugin.

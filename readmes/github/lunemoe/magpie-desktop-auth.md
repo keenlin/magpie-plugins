@@ -39,6 +39,7 @@ magpie plugin login desktop-auth
 - 推理进度信封拆包、流中断释放账号槽位、可取消的退避等待
 - 适配桌面端 rc.2049 推理门禁：自动补全服务端要求的系统身份句与引擎占位工具
 - `free`（DeepSeek）与 `muse-ember`（Muse Ember）均可正常推理，包括无工具的普通聊天
+- 动态读取账号并发上限，支持 Muse Ember 回退与 Gemini 超时重试
 - Windows 上可导入已登录的桌面端会话
 
 ## 模型与额度
