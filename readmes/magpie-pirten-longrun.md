@@ -1,6 +1,6 @@
 # Magpie Pirten 长程 LongRun
 
-独立的 Magpie 供应商插件，用于继续被 Pirten 会话边界打断的 Responses 对话：
+独立的 Pirten 长程运行时，同时提供 Magpie 供应商适配器和无需 Magpie 的本地 Responses 服务，用于继续被会话边界打断的 Responses 对话：
 
 - `本会话累计调用已达 100 次上限`
 - `当前会话已达 100 轮上限`
@@ -175,6 +175,49 @@ magpie plugin add magpie-pirten-longrun
 Neon 使用 Gemini 原生接口，支持流式与非流式回复、工具调用、出站脱敏和同一会话严格绑定。GPT Responses 分组支持浏览器 Profile 校验、长程折叠、交接和质量补全。
 
 本插件使用独立 provider id `pirten-longrun`，不会覆盖已有的 `pirten` / `pirten-2` 配置，也不会自动迁移它们。
+
+## 独立运行时（不依赖 Magpie）
+
+核心逻辑位于 `src/runtime.mjs`，Magpie 入口 `index.mjs` 只是其中一层适配。可以单独启动本地 OpenAI Responses 兼容服务：
+
+```powershell
+# 固定 key 模式：服务端读取上游 Pirten key，客户端只拿随机本地 token
+node scripts/pirten-runtime.mjs --api-key-file C:\keys\d699.key --port 3430 --state-dir C:\pirten-state
+
+# 共用运行时模式：每个 Worker 的 Authorization: Bearer <Pirten key> 就是自己的上游 key
+node scripts/pirten-runtime.mjs --client-keys --port 3430 --state-dir C:\pirten-state
+```
+
+客户端把 `base_url` 指向服务输出的 `<url>/v1`（`/responses`、`/responses/compact`、`/models` 可用），并在 `Authorization: Bearer <clientToken>` 中放入本地 token（固定 key 模式）或该 Worker 自己的 Pirten key（`--client-keys`）。运行时沿用全部会话续跑、别名轮换、历史折叠、预算裁剪、脱敏、内容守卫与 SSE 流式透传；默认 `compactionMode: "local"`，不调用 Magpie 网关。也可用 `npm run pirten-runtime -- --help` 查看参数。
+
+运行时启动时会解析 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`；未显式配置时，在 Windows 上自动读取系统代理并注入 Node 的全局代理分发器，同时保留 `localhost` / `127.0.0.1` 直连。避免 Node `fetch` 默认绕过系统代理直连上游而触发 Cloudflare 地区拦截。
+
+`quality-orchestrator` 的固定 Worker 场景可以直接走独立运行时，每个 Worker 绑定自己的 key 文件：
+
+```powershell
+# 单 Worker / track：--api-key-file 作为默认 key，每轮 send/reply 前重新读取
+node scripts/quality-orchestrator.mjs track send owner/repo 42 --api-key-file C:\keys\d699.key --prompt "<任务>"
+
+# 固定 Worker 池 / mission：worker-1、worker-2 各自绑定不同 key 文件
+node scripts/quality-orchestrator.mjs mission init <repo> --goal "<目标>" --workers 2 `
+  --worker-api-key-file worker-1=C:\keys\d699.key `
+  --worker-api-key-file worker-2=C:\keys\a001.key
+```
+
+每轮派发前都会重新读取对应的 key 文件（所以直接替换文件内容即可在下一轮生效），校验 key 末 4 位与 `--account` / 已绑定账号一致，为该 Worker 启动独立运行时并写入隔离 `CODEX_HOME`（provider 为 `pirten-longrun`，直接使用 Codex 内置 `gpt-6.3-astra` 模型目录）。key 缺失、账号不匹配或运行时启动失败时在启动任何 Worker 前报错；会话/Worker 状态只记录 `runtimeBinding`（key 文件路径、末 4 位、SHA-256 指纹、本地运行时地址等），不记录上游密钥。任务运行中修改了 key 文件后，下一轮前置会使用新 key 并更新绑定审计。
+
+`track` 的批量 JSON 也支持每项独立配置：
+
+```json
+[
+  { "issue": 42, "apiKeyFile": "C:/keys/worker-42.key", "prompt": "..." },
+  { "issue": 58, "apiKeyFile": "C:/keys/a001.key", "prompt": "..." }
+]
+```
+
+同一批次只要任一项启用独立运行时，其余项也必须提供 key 文件或已有 `runtimeBinding`；缺失时在启动任何运行时或 Worker 前以 `worker_account_binding_not_ready` 阻断，不会静默回退 Magpie。
+
+原有的 `--account` / `--gateway-key-file` / Magpie 插件面板仍可使用；只在需要 Magpie 统一网关和浏览器 Profile 绑定检查时启用。
 
 ## 插件参数
 
