@@ -33,7 +33,7 @@ Open `http://127.0.0.1:37991/ui` in your browser. The server listens only on the
 
 ## Manage account records
 
-- **Add records.** Drop a file onto the dashboard to preview it, or open batch import to paste a list or choose a file. You can also sync addresses and groups from a local GPTFree v1 account pool you are authorized to manage.
+- **Add records.** Drop a file onto the dashboard to preview it, or open batch import to paste a list or choose a file. You can also sync new account records, including supported sign-in fields, from an authorized local encrypted account pool.
 - **Find records.** Search by masked email address, account number, tag, or note. Filter by group, tag, health, quota freshness, and image-availability state. Sort by health score, image quota, last check, last use, or failed image calls.
 - **Organize records.** Edit tags and notes, add or remove tags in bulk without replacing other account details, move records between groups, or pause and resume them in bulk. To remove a record, pause it first and confirm removal.
 - **Review usage.** See remaining image credits, how many records have recent checked quotas, records needing review, and separate text- and image-call success rates. Per-account views distinguish usable, exhausted, blocked, stale, failed, unchecked, and paused states.
@@ -42,10 +42,13 @@ Open `http://127.0.0.1:37991/ui` in your browser. The server listens only on the
 
 ### Batch import
 
-The dialog detects the format as you type. The preview counts unique valid addresses by group, duplicates within the batch, and errors. Expand the sample to check the first five unique valid entries with masked addresses. The first valid occurrence wins. Existing records are never overwritten. Dropping a new file over a draft requires confirmation before replacement.
+The dialog detects the format as you type. The preview counts unique valid addresses by group, duplicates within the batch, and errors. Expand the sample to check the first five unique valid entries with masked addresses, or open the duplicate list to see which source line is retained. The first valid occurrence wins. Existing groups, tags, notes, and sign-in fields are not overwritten by default. If you explicitly enable **Update sign-in fields for existing records**, only non-empty sign-in fields in the batch replace their matching stored fields; all other record fields remain unchanged. Dropping a new file over a draft requires confirmation before replacement. An optional batch tag is added to every new record in that import.
 
 - **TXT:** Use one email per line or mix spaces, tabs, commas, semicolons and vertical bars. Full-width separators, bullet lists, numbered lists, `Email:` labels, `mailto:` links and angle brackets are supported. Blank lines and lines starting with `#` or `//` are ignored. If part of a line is not an address, the whole line is flagged instead of guessing the meaning of the other fields.
-- **CSV or TSV:** Include an `email` header. Optional columns are `group`, `tags`, and `note`, in any order. English and Chinese headers are supported, including aliases such as `E-mail Address`, `Group Name`, `Labels` and `Remarks`. Choose one delimiter per table: comma, semicolon, vertical bar or tab. A spreadsheet `sep=;` directive is also recognized. Quote fields containing the delimiter or a newline, and double any embedded quotes.
+- **CSV or TSV:** Include an `email` header. Optional columns are `group`, `tags`, `note`, `password`, `totp`, `access_token`, `refresh_token`, and `mail_url`, in any order. English and Chinese headers are supported, including aliases such as `E-mail Address`, `Group Name`, `Labels`, `Remarks`, and `2FA`. Choose one delimiter per table: comma, semicolon, vertical bar or tab. A spreadsheet `sep=;` directive is also recognized. Quote fields containing the delimiter or a newline, and double any embedded quotes.
+- **Dash-separated table:** Use two to four hyphens between columns and include the same headers. Empty cells are preserved, so a row can omit optional values without shifting later fields.
+- **Labeled text:** Put a field name before each value, such as `Email: alex@example.org | Group: normal | Tags: review`. The supported field names are the same as table headers.
+- **Headerless seller list:** Use two to four hyphens consistently, for example `alex@example.org----password----totp----access_token----refresh_token----mail_url`. The first two fields are email and password. Optional fields are identified as a Base32 or TOTP URI secret, a JWT access token, a refresh token, or an HTTP(S) mailbox URL. The 2FA field can be omitted or left empty. A refresh token must have an `rt_` or `rt-` prefix, follow an access token, or immediately precede one. Duplicate field types and unrecognized values are rejected instead of being silently discarded. Use headers for opaque access tokens, values containing the delimiter, and other ambiguous layouts.
 - **Markdown:** Use a pipe table with the same headers and a divider row, such as `| --- | --- |`.
 - **JSON:** Use an array of addresses or records, one record, or an object with a single array named `accounts`, `records`, `emails`, `data` or `items`.
 - **JSONL / NDJSON:** Put one JSON record on each line.
@@ -60,15 +63,17 @@ lee@example.org,burner,,
 [{"email":"alex@example.org","tags":["work","design"],"note":"Review on Friday"}]
 ```
 
-Blank or omitted groups use the group selected in the dialog. Each record supports up to 12 tags of 24 characters each and a 240-character note. Do not include sign-in data. Only the four fields above are supported.
+Blank or omitted groups use the group selected in the dialog. Each record supports up to 12 tags of 24 characters each and a 240-character note. Sign-in fields are optional. They are validated, encrypted in the local registry, and never shown in previews, lists, audit entries, or error messages. Saving a record does not sign in, validate the account, refresh a token, or prove that the account is usable.
 
 Use UTF-8 or UTF-16 with a byte order mark. Each batch can contain up to 500 records. The file, decoded UTF-8 text and encoded request must each fit within 256 KiB. The registry holds up to 1,000 records.
 
-Click a line error to select its source text. JSON arrays report item numbers instead. Row errors block saving unless you explicitly choose to skip those rows. Structural errors, such as an unclosed CSV quote, must be fixed first. Only validated records are sent to the local service, which checks the batch again before writing it. Use an authorized address list, not a file containing credentials.
+Click a line error to select its source text. JSON arrays report item numbers instead. Row errors block saving unless you explicitly choose to skip those rows. Structural errors, such as an unclosed CSV quote, must be fixed first. Only validated records are sent to the loopback service, which checks the batch again before writing it. Import only records you are authorized to manage.
+
+When a pasted multi-column list has unsupported columns, the dialog can offer to keep only the first-column addresses. This is an explicit draft cleanup: it replaces the input with addresses only and does not import immediately. It is available only when every non-comment line starts with a valid address and no remaining column contains an address. Removed columns are not stored or sent to the local service.
 
 ### Local sync and connection
 
-Local sync runs only when requested. It reads `pool.enc.json` with the matching `master.key` and imports only email addresses and group assignments for new records. It never writes to the source files.
+Local sync runs only when requested. It reads `pool.enc.json` with the matching `master.key` and imports email addresses, groups, and supported sign-in fields for new records. Imported sign-in fields are re-encrypted with the management registry key. Existing records are not overwritten. It never writes to the source files.
 
 While the dashboard is visible, it checks the local service after 60 seconds without a successful refresh. This keeps the page session active without reading the registry. Checks pause in the background and resume when the page becomes visible. After a temporary disconnect, checks retry at increasing intervals from 1 to 30 seconds. Writes are never replayed. If a save was interrupted, keep a copy of your draft and check the registry before submitting again. This is separate from optional statistics refresh.
 
@@ -80,12 +85,12 @@ By default, the plugin stores its data in `.magpie-gptfree` under your home dire
 
 | File | Purpose |
 | --- | --- |
-| `manager.enc.json` | Email addresses, groups, tags, and notes encrypted with AES-256-GCM. |
+| `manager.enc.json` | Email addresses, groups, tags, notes, and optional sign-in fields encrypted with AES-256-GCM. |
 | `manager.key` | The local key required to decrypt the registry. |
 | `account-audit.jsonl` | A plaintext log of recent actions. |
 | `pool-stats.json` | Optional statistics that the plugin reads but does not modify or encrypt. |
 
-**Back up both the registry and its matching key.** Without the key, you cannot recover the registry. Restrict access to the data directory and backups. Never put passwords, verification codes, or tokens in tags, notes, the repository, or public backups.
+**Back up both the registry and its matching key.** Without the key, you cannot recover the registry. Restrict access to the data directory and backups. Never put passwords, verification codes, or tokens in tags, notes, the repository, or public backups. Anyone who can read both files can recover the stored sign-in fields.
 
 The local API masks email addresses, checks request origins, and limits request body size. The server keeps page session keys in memory only.
 
