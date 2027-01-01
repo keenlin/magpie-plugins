@@ -430,7 +430,7 @@ npm run task-runner -- --tasks tasks.json --quality-mode lenient --apply --verif
 
 ## 多轮无人值守编排器
 
-容器模式先运行 `node scripts/setup-sandbox.mjs --check --json` 查看计划。Windows 支持通过 winget 安装，Podman 可选择 WSL 或 Hyper-V。Linux 和 macOS 需预装 Podman 或 Docker。Linux 直接使用本机引擎，macOS 由 Podman 选择虚拟机后端。若 `plan.blocked` 有内容，先按提示处理。确认计划后运行 `node scripts/setup-sandbox.mjs --authorized` 初始化并构建镜像。沙箱镜像只保留 Node/npm、Go、Python（pip/venv/pytest）、Git、ripgrep、jq 等最小工具链，不含 C/C++ 编译链；Worker 与模型侧车容器显式关闭宿主代理环境注入。容器内的 Worker 默认禁止公网：只接入 internal 网络，模型请求仅通过固定转发到本地运行时/网关端口的代理侧车发出，内部网络或侧车异常时拒绝启动。
+容器模式先运行 `node scripts/setup-sandbox.mjs --check --json` 查看计划。Windows 支持通过 winget 安装，Podman 可选择 WSL 或 Hyper-V。Linux 和 macOS 需预装 Podman 或 Docker。Linux 直接使用本机引擎，macOS 由 Podman 选择虚拟机后端。若 `plan.blocked` 有内容，先按提示处理。确认计划后运行 `node scripts/setup-sandbox.mjs --authorized` 初始化并构建镜像。沙箱镜像保留 Node 24/npm、Go、Python（pip/venv/pytest）、Git、ripgrep、jq 等最小工具链，并预装固定版本的 `rtk`（命令输出压缩）与 `context-mode`（工具输出索引、搜索与长会话续接），以及固定提交的通用工程技能（诊断、TDD、评审、设计、实现等），不含 C/C++ 编译链或宿主私有技能。容器模式会启用技能索引、预信任 `rtk`/`context-mode` hooks 并接入 `context-mode` MCP；`context-mode` 索引与 RTK 历史按 Worker 存到各自隔离 `CODEX_HOME` 并回同步，重启容器后仍可续用。Worker 与模型侧车容器显式关闭宿主代理环境注入；Worker 默认禁止公网：只接入 internal 网络，模型请求仅通过固定转发到本地运行时/网关端口的代理侧车发出，内部网络或侧车异常时拒绝启动。
 
 `scripts/quality-orchestrator.mjs`（`npm run quality-orchestrator`）在 `task-runner` 之上提供完整多轮状态机、门禁等待、自动重跑/替换、进程守护与磁盘回收。它不另建 worktree 或干净副本，所有任务直接使用清单里的原项目目录；GitHub 发现只浅克隆到 campaign 的 `repos/`。
 
