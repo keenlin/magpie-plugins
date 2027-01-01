@@ -108,7 +108,12 @@ magpie plugin add github:ysc7/pirten-codex-bridge
 magpie plugin add /path/to/pirten-codex-bridge
 ```
 
-安装后打开 Magpie → **供应商 → pirten-codex**，用 **Pirten API Key** 登录。
+安装后打开 Magpie → **供应商 → pirten-codex**，可以选择：
+
+- **Pirten 账号登录（邮箱+密码）**：插件通过 `curl_cffi` 登录 `free.pirten.com`，自动读取该账号的可用 API Key；密码只用于本次登录，不保存；
+- **Pirten API Key**：手动粘贴 API Key。
+
+账号登录需要在运行 Magpie 的环境安装 Python 3 与 `curl_cffi`（`pip install curl_cffi`，或设置 `PIRTEN_PYTHON` / `PIRTEN_PYTHONPATH`）。
 
 ## 依赖
 

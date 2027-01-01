@@ -1,10 +1,32 @@
-# Tabbit 本地任务 Provider（Agent2API / Magpie / OpenCode 插件）
+# Tabbit 本地任务 Provider（Agent2API 脚本插件）
 
-[English README](./README.en.md) | 中文说明
+中文说明 | [English README](./README.en.md)
 
-将 **Tabbit 浏览器（2.2+）内置的「本地任务」运行时**（本机 Codex 执行文件读写与 Shell，使用 `gpt-6-sol` 等 GPT 系列模型）封装成标准的 **OpenAI Chat Completions** 供应商插件，让 **Agent2API、Magpie、Codex 等任何 OpenAI 兼容客户端**直接调用。
+**已正式收录于 Agent2API 官方社区脚本插件目录**，可在 Agent2API 客户端内**一键在线安装与自动更新**，也可下载 `.tgz` 离线导入。
 
-> ⚠️ **非官方社区插件（Unofficial）**：本项目是个人开源社区作品，与 Tabbit 浏览器官方、OpenAI 均无隶属或授权关系。请在使用前阅读下方「安全边界与免责声明」。
+将 **Tabbit 浏览器（2.2+）内置的「本地任务」运行时**（本机 Codex 执行文件读写与 Shell，使用 `gpt-6-sol` 等 GPT 系列模型）接入 **Agent2API**，作为标准 OpenAI Chat Completions 供应商，供 **Codex、Claude Code、指纹测试或任意 OpenAI 兼容客户端**直接调用。
+
+> **非官方社区脚本插件（Unofficial Script Plugin）**：个人开源作品，与 Tabbit 官方、Agent2API 官方无隶属关系。
+
+---
+
+## 安装方式
+
+### 方式一：Agent2API 社区插件目录一键安装（推荐，已收录）
+1. 打开 Agent2API 面板 → **插件**，进入**脚本插件（Script Plugins）** 的在线社区/发现列表（界面里社区来源标签可能显示为官方源码预设的「Magpie 社区」字样——**该目录实际由 Agent2API 官网 `agent2api.dev` 独立运营和分发，与是否安装 Magpie 软件无关**）。
+2. 在搜索框输入 **`Tabbit 本地任务`** 或 **`tabbit-local-task-provider`**（或在筛选中切到社区来源），点击 **安装** 并确认信任提示即可。
+3. 或者直接在「添加插件 / 在线安装」输入框中粘贴以下地址一键安装：
+   ```text
+   github:arkhyyu-afk/tabbit-local-task-provider
+   ```
+
+### 方式二：离线 `.tgz` 导入
+前往 **[Releases](../../releases/latest)** 下载 `tabbit-local-task-provider-*.tgz` → Agent2API **插件 → 更多操作 → 从文件安装…** 选择即可。
+
+### 安装后配置账号
+1. 确保 **Tabbit 浏览器已运行并登录**（本地任务功能可用），且本机装有 **Node.js 20+**（`node.exe` 在 `PATH` 中）。
+2. 在「Tabbit 本地任务」提供商下点击 **添加账号 → 一键连接本机 Tabbit 本地任务（自动拉起桥接器）**。无需填写 Cookie 或 Key。
+3. 刷新模型，选择 **`gpt-6-sol`**（默认 `low` 档，支持 `low / medium / high / xhigh / max / ultra`）。模型名为 `tabbit-local-task/gpt-6-sol`，接口地址使用你本机 Agent2API 的地址（如 `http://127.0.0.1:3065/v1`）。
 
 ---
 
@@ -30,36 +52,9 @@
 | **Node.js** | **20+**（需要 `node.exe` 在系统 `PATH` 中，用于运行常驻本地桥接器） |
 | **宿主** | [Agent2API](https://github.com/Agent2Builder/agent2api-releases)（已内置 Magpie / OpenCode 脚本插件运行时）或 Magpie |
 
-## 🚀 安装与快速开始
+## 🚀 核心特性补充说明
 
-### 方式 A：在 Agent2API 中使用（推荐）
-
-1. **下载安装包**：
-   - 前往本仓库右侧的 **[Releases](../../releases/latest)** 页面，下载最新版本的 `tabbit-local-task-provider-*.tgz`（可核对同名 `.sha256` 校验文件）。
-   - 也可以在克隆本仓库后自行构建（纯 Node，无第三方依赖）：
-     ```powershell
-     npm run build
-     # 生成 dist/tabbit-local-task-provider-<version>.tgz
-     ```
-2. **导入插件**：
-   - 打开 Agent2API → **插件 → 更多操作 → 从文件安装…** → 选择下载的 `.tgz` 文件。
-   - 加载完成后，提供商列表会出现 **「Tabbit 本地任务」**（provider id：`tabbit-local-task`）。
-3. **添加账号**（第一次安装时需要）：
-   - 进入 `Tabbit 本地任务` → **添加账号** → 选择 **「一键连接本机 Tabbit 本地任务（自动拉起桥接器）」**。
-   - 此步无需填写任何 Key 或 Cookie。插件会自动检查桥接器状态并用系统 `node.exe` 拉起本机桥接服务（默认监听 `127.0.0.1:17831`）。
-   - （可选）如果你的桥接器运行在非默认端口或想固定默认工作目录，可以选择第二种「自定义桥接器地址 / 默认工作目录」。
-4. **刷新模型并选择**：
-   - 刷新模型列表，推荐选择 **`gpt-6-sol`**（默认推理档 `low`，支持切换 `low / medium / high / xhigh / max / ultra`）。
-   - 之后无论是面板「模型测试 / 指纹测试」，还是外部客户端通过 `http://127.0.0.1:3065/v1` 接入（模型名 `tabbit-local-task/gpt-6-sol`），都可直接使用。
-
-### 方式 B：在 Magpie / OpenCode 中使用
-
-本包遵循 OpenCode v1 Provider 插件规范（`package.json` 含 `magpie` 字段且入口仅默认导出插件函数）：
-
-- 在 Magpie 插件页搜索 `tabbit-local-task-provider`（或通过 `github:arkhyyu-afk/tabbit-local-task-provider` 添加）。
-- 或在 OpenCode 配置中添加 npm/git 包 `tabbit-local-task-provider`。
-
-> 注意：插件的包根必须包含 `index.mjs` 与 `bridge/` 目录（本仓库根目录即包根，已包含全部源码，无需编译步骤）。
+多轮续接、指纹探针隔离、断线重试幂等、自动拉起桥接器等特性已在上方与下方说明中详述。
 
 ## ⚙️ 配置项说明
 
