@@ -39,7 +39,7 @@
 
 连接智能体后，Magpie 在 `~/.gemini/antigravity/settings.json` 中管理 `magpie-agy-byom/` 开头的模型条目和连接标记 `magpieAgyByomConnected`。即使共享列表暂时为空，标记也会保留，便于继续同步。断开连接时，Magpie 会恢复原有设置。
 
-自动配置开关单独控制启动环境。插件通过 `CLOUD_CODE_URL` 和 `GOOGLE_GEMINI_BASE_URL` 将 Antigravity 的请求指向本机服务。
+自动配置开关单独控制启动环境。插件通过 `CLOUD_CODE_URL` 和 `GOOGLE_GEMINI_BASE_URL` 将 Antigravity 的请求指向本机服务；若 `GEMINI_API_KEY` 为空，还会自动补充本机占位值 `magpie-agy-byom-local` 以满足 Antigravity 的 Google AI 客户端初始化要求（不会覆盖你已有的密钥，且转发给 Magpie 前会自动剥离）。
 
 | 系统 | 自动配置方式 | 撤销方式 |
 | --- | --- | --- |
