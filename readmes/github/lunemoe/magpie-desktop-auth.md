@@ -50,7 +50,18 @@ magpie plugin login desktop-auth
 
 上下文上限是模型规格，不是保证每次可用满的输入额度。实际可用输入会扣除输出预留和工具调用占用，服务端实时限制与内置种子值冲突时以实时值为准。
 
-如果推理返回 `403 device_verification_required`（提示无法验证这台设备），插件会用同一设备身份调用 `get-session` 登记后重试一次；仍失败时请稍后重试，或先在官方桌面端用同一账号在该机器上完成一次设备校验。
+如果推理返回 `403 device_verification_required`（提示无法验证这台设备），插件会用同一设备身份调用 `get-session` 登记后重试一次。服务端校验的是机器身份里的 `c.os_machine`（机器标识的哈希）是否与账号在官方桌面端登记过的设备一致：在已登记过桌面端的同一台机器上，纯浏览器登录即可通过；账号从未在任何桌面端登录过时，需要先在任意一台机器登录一次官方桌面端（仅一次），再把设备身份包复制到目标主机。
+
+升级到 0.7.1 及以上版本后，旧登录令牌是在登录请求尚未携带机器身份时签发的，必须重新登录一次让新令牌绑定设备身份：
+
+```sh
+magpie plugin update github:lunemoe/magpie-desktop-auth
+magpie plugin logout desktop-auth
+magpie plugin login desktop-auth
+magpie provider test desktop-auth
+```
+
+如果重新登录后仍返回 `403 device_verification_required`，再使用下面的设备身份包方案。
 
 查看额度与切换路由：
 
@@ -68,17 +79,19 @@ magpie provider set desktop-auth routing=rotate
 npm run export-device -- --install
 ```
 
-脚本会自动切换到桌面端自带的 Electron 运行时计算设备指纹，生成 `desktop-device.json` 并安装到当前用户插件状态目录。把它复制到目标主机（不含登录令牌，仅设备指纹、安装号、平台标签和时区）：
+脚本会自动切换到桌面端自带的 Electron 运行时计算设备指纹，生成 `desktop-device.json` 并安装到当前用户插件状态目录。目标主机不需要安装或登录桌面端。把它复制到目标主机（不含登录令牌，仅设备指纹、安装号、平台标签和时区）：
 
 ```sh
 mkdir -p ~/.config/magpie-desktop-auth
 scp desktop-device.json us-03:~/.config/magpie-desktop-auth/desktop-device.json
 ```
 
-然后在目标主机更新插件并测试：
+然后在目标主机更新插件、重新登录并测试：
 
 ```sh
 magpie plugin update github:lunemoe/magpie-desktop-auth
+magpie plugin logout desktop-auth
+magpie plugin login desktop-auth
 magpie provider test desktop-auth
 ```
 
