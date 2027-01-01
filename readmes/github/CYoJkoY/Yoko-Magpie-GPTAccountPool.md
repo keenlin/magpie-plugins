@@ -2,6 +2,23 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available Codex models, and send Responses requests directly from Magpie. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+## 1.12.3 — query quota without Codex OAuth
+
+- ChatGPT web image-quota queries do **not** require Codex OAuth authorization. The Codex authorization badge only describes provider access, not whether web quota can be queried.
+- When an existing authorized web session returns a matching user email, query its image quota directly without requiring the separate `/backend-api/me` endpoint. Sessions without a user email still use the identity check; mismatched accounts and expired sessions remain rejected.
+- Quota rows now describe the available web-session or access-token query path instead of claiming that missing Codex authorization prevents quota checks. A saved password or an unrelated browser login alone is not a usable web credential; import the account's valid authorized session or access token through credential import, never through chat or issues.
+- Completed quota tasks refresh the account list immediately, including while the maintenance dialog remains open.
+
+## 1.12.2 — image quota fixes
+
+- Click **查生图额度** to query once without enabling automatic maintenance. **仅查额度** never rotates OAuth refresh tokens, removes, quarantines, or resumes accounts. Queries honor cooldowns and `Retry-After`; repeated clicks share the active task.
+- Existing imported `sessionToken` credentials can obtain a temporary web access token through `https://chatgpt.com/api/auth/session`. The cookie is sent only to that endpoint, redirects are rejected, the account identity is checked before reading quota, and temporary credentials are not saved. This does not automatically grant Codex provider access.
+- Workspace context is included in quota requests. Safe integer numeric strings and ISO/Unix reset times are supported. Missing, malformed, conflicting, denied, or unavailable balances remain **unknown**, not zero. Permission and verification diagnostics are shown separately.
+- Manual quota checks use at most two in-flight account checks and avoid rereading the entire encrypted registry before every request. Progress includes known and unknown quota counts. Automatic maintenance remains sequential.
+- Run `npm run bench:quota` for a reproducible **simulated**, network-free serial-versus-manual comparison. It is not a live upstream throughput or memory guarantee.
+
+**Limit:** Codex device authorization does not guarantee access to ChatGPT's web image quota. With no valid authorized web session and no permission to the quota endpoint, this application cannot manufacture an image balance or bypass official verification. Complete required steps on the official website or supply a valid authorized session through the existing credential import. Do not paste credentials into chat or issues.
+
 ## Install in Magpie
 
 Open **Plugins > Discover** in Magpie, paste the repository URL below, and install the plugin:
@@ -126,7 +143,7 @@ While the dashboard is visible, it checks the local service after 60 seconds wit
 
 ### Background account maintenance
 
-Open **Automatic maintenance**, enable background maintenance and save. This is separate from the page heartbeat and optional local statistics refresh. It continues with the dashboard closed while Magpie or the standalone server remains running. It is off until explicitly enabled, persists across restarts, checks eligible accounts sequentially, and uses one worker per registry even during service updates.
+Open **Automatic maintenance**, enable background maintenance and save. This is separate from the page heartbeat and optional local statistics refresh. For a non-destructive one-shot image quota query, use **查生图额度** instead; automatic maintenance can remain disabled. Enabled maintenance continues with the dashboard closed while Magpie or the standalone server remains running. It is off until explicitly enabled, persists across restarts, checks eligible accounts sequentially, and uses one task per registry even during service updates.
 
 The dashboard separates imported data from authorization. Filter records by authorization required, unverified, verified, renewal due, or authorization issues. An authorization summary exposes field names, the earliest known expiry, and whether a refresh token is present, never the credential values. "Verified" means a successful identity check within the last 24 hours; it does not guarantee model permissions or available quota. A successful identity check with unavailable quota data is not counted as a failed account check. Refresh-token presence alone does not prove that renewal will succeed.
 
@@ -136,7 +153,7 @@ The maintenance panel shows scan progress, successful checks, pending authorizat
 
 With token renewal enabled, successful checks schedule the next check before the earliest expiry reported by the saved expiry date or token expiry claim, using a five-minute renewal window and a minimum one-minute interval. The worker scans for due work approximately every 30 seconds while the host runs. Expiry claims are scheduling hints, not signature verification. Network-error backoff and server retry delays still take precedence; this is not a guarantee of renewal while offline, rate-limited, suspended, or closed.
 
-- **Keepalive and renewal:** Periodically validate saved access tokens. An expiring or rejected access token can be renewed using an authorized OAuth refresh token. Rotated tokens are saved to the encrypted registry before subsequent requests, including when a later quota query fails. The public client ID must match the refresh token's issuing client. Password-only records, session cookies, revoked grants, or interactive verification still require manual authorization and an updated import; this is not a hidden password login flow. Records with password or 2FA data but no OAuth token are clearly marked as requiring official authorization and skipped by later maintenance sweeps until a token is supplied.
+- **Keepalive and renewal:** Periodically validate saved access tokens. An expiring or rejected access token can be renewed using an authorized OAuth refresh token. Rotated tokens are saved to the encrypted registry before subsequent requests, including when a later quota query fails. The public client ID must match the refresh token's issuing client. An existing valid web session can be used for quota checks only; it does not authorize the Codex provider. Password-only records, expired sessions, revoked grants, or interactive verification require official authorization or an updated authorized import; this is not a hidden password login flow. Records with password or 2FA data but no OAuth token or valid web session are marked as requiring official authorization and skipped by later maintenance sweeps until credentials are supplied.
 - **Quota checks:** Read the latest image quota when the authenticated service provides a recognized response, and display its check time. Missing or incompatible quota data is unknown, never zero. This does not replenish credits, reset limits, or send model requests. A newer external statistics record can supersede the maintenance result.
 - **Failure handling:** Network failures, timeouts, access blocks, rate limits and unrecognized responses do not count as invalid accounts. Checks use backoff and honor `Retry-After`, including manual checks. Identity mismatches are flagged instead of deleting either record. Manual pauses are respected.
 - **Quarantine:** By default, at least three consecutive explicit invalid-grant or account-deactivated responses over a 24-hour observation period are required before automatic local suspension. Counts reset after any other outcome. Automatically quarantined accounts are checked again and restored only after successful identity validation. A manual pause takes ownership and prevents automatic restoration or removal.
