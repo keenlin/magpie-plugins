@@ -46,9 +46,11 @@
 | Linux、macOS | 需要 `curl` 和可写的登录配置文件。插件在 zsh 的 `~/.zlogin`、bash 已有的 `~/.bash_profile` 或 `~/.profile` 中加入带标记的代码块。仅当 Antigravity 读取启动环境且本机服务在 0.5 秒内通过健康检查时，才会设置变量。 | 取消勾选并保存，重新加载插件后移除启用标记和登录代码块，保留备份。 |
 | Windows | 通过 Windows PowerShell 修改 `HKCU\Environment` 下的当前用户环境变量。该用户随后启动的其他程序也可能继承这些值。 | 取消勾选并保存，或让插件正常退出。插件会恢复仍由它管理的变量，保留外部修改。已有终端可能仍使用先前的值，请从开始菜单或资源管理器重新打开 Antigravity。 |
 
-### 与 agy-byom 共存
+### 从 agy-byom 切换（请勿同时启用）
 
-如果你也在使用 [minhdevtry/agy-byom](https://github.com/minhdevtry/agy-byom)，切换前请先停用它的环境配置，避免两个工具同时设置启动地址。magpie-agy-byom 使用独立的状态目录，保留另一项目的脚本和备份。插件只会在 `AICODE_ENDPOINT_URL` 完全等于 `http://127.0.0.1:24180` 时清除该变量，其他地址保持不变。详见[环境配置与恢复](./DESIGN.md#环境配置与恢复)。
+[minhdevtry/agy-byom](https://github.com/minhdevtry/agy-byom) 与 `magpie-agy-byom` 都会设置 Antigravity 的 `CLOUD_CODE_URL`、`GOOGLE_GEMINI_BASE_URL` 和 `GEMINI_API_KEY`，**两者不能同时启用**，否则启动环境变量会互相覆盖冲突。
+
+切换前请先停止并停用原来的 `agy-byom`（例如执行 `agy-byom sync-antigravity --remove` 并停止 `agy-byom` 后台服务），再启用 `magpie-agy-byom` 并完全重启 Antigravity。`magpie-agy-byom` 使用独立的状态目录，不会删改 `agy-byom` 原有的脚本和备份；若启动环境中仍残留 `AICODE_ENDPOINT_URL=http://127.0.0.1:24180`，插件会自动清除它以恢复原生 AICode 请求，其他地址保持不变。详见[环境配置与恢复](./DESIGN.md#环境配置与恢复)。
 
 ### 暂停使用或卸载
 
