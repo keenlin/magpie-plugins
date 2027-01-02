@@ -68,7 +68,7 @@
 ### 上下文压缩、无效引用与推理完整性
 
 - **选择压缩模型**。要使用插件的交接模型，在 Magpie 的 Agent → Codex → 压缩模型中选择默认（跟随会话），再在插件里设置 `compactionMode: "model"` 和 `compactionModel`。若在 Magpie 单独指定其他模型或路由组，网关会直接交给它生成摘要，插件的交接模型和尾部缓存不会参与这次压缩。
-- 已有交接点的线程遇到这种外部压缩时，若旧交接点失配、没有待核对的插件摘要，LongRun 可用一份新的标准 Codex 摘要自动开启新段（`external_compaction`）。已卡住的线程可在原线程直接发下一步要求。仅工具回传、自动审批、指定节点、已归档或混杂多份摘要的失配请求仍返回 400。
+- 已有交接点的线程遇到这种外部压缩时，若旧交接点失配、没有待核对的插件摘要，LongRun 可用一份新的标准 Codex 摘要自动开启新段（`external_compaction`）。摘要与环境说明合并在同一条消息时也能识别。已卡住的线程可在原线程直接发下一步要求。仅工具回传、自动审批、指定节点、已归档或混杂多份摘要的失配请求仍返回 400。
 - Magpie 的 unary `/responses/compact` 端点不交给插件 provider；使用默认压缩路由时，Magpie 让 Codex 在普通 `/responses` 上用 `compaction_trigger` 或标准摘要提示压缩，再由插件接管。`compaction_trigger` 会被放进 `tools: []` 的摘要请求，插件在没有顶层或内联工具声明时识别这类请求；若 loader 直接收到 `/responses/compact`，也走同一处理，不转发给 Pirten。Pirten 不支持原生上下文压缩，因此默认 `compactionMode: "local"` 在本地生成确定性交接摘要；设为 `compactionMode: "model"` 时，会先清理全部压缩元数据、媒体、旧压缩项和工具声明，按条稳定摘录成功的大工具输出、保留失败输出，再把历史编码成文本检查点并通过本机 Magpie 网关的普通 `POST /v1/responses` 调用配置的非 Pirten `<provider>/<model>`。模型成功后，返回内容会与最多 12000 字符的本地确定性锚点合并，保留首条任务、最新要求、关键结论和诊断行；上游失败、空回复、不完整响应或异常时回退完整本地摘要。路由组或 fallback 回落到本插件时只返回本地摘要，不再转发给 Pirten。生成摘要后记录待交接指纹，按上方轮次交接条件判断是否轮换。普通指令中的摘要相关文字按常规对话处理。
 - 历史回放里的 `type: "compaction"` / `compaction_summary` 会展开为纯文本用户消息（支持 `magpie1:` 摘要），`context_management` 中的 compaction 配置和 `x-codex-turn-metadata` 里的压缩标记在出站前移除。
 - 客户端回传本插件刚生成的摘要时，仅在账号、会话别名和摘要正文全部匹配时补回最近的真实问答及已配对工具记录，跳过客户端已保留的尾部；该恢复路径用于压缩后仍在工具循环或等待交接条件满足的会话。若压缩请求的历史形态与上次交接边界不一致，插件仍登记本次生成的摘要指纹和轮次基线（不缓存未核验尾部），后续只接受该摘要，旧摘要仍被拒绝。每个插件实例在内存中最多保留 16 份脱敏记录，每份最多 48K 估算 token，有效期 2 小时。重启后可校验交接指纹，原始问答只能从客户端提供的历史中取得。
@@ -299,6 +299,8 @@ magpie plugin options magpie-pirten-longrun off
 `redactPatterns` 与 `redactTerms` 修改后由 Magpie 热重载生效，不需要改源码或重新发包：审阅到上游拦截的新写法时，直接把对应正则加进 `redactPatterns` 即可（自定义规则先于内置规则执行，因此也能覆盖内置规则的替换结果）；需要完全自定义规则集时把 `redactSecrets` 设为 `false` 并只配置自己的规则与词表。
 
 插件将阶段检查（`stage_check`）、交接预警（`handoff_warning`）、延后交接（`handoff_deferred`）和实际轮换（`handoff`）写入 `session_handoff` 日志。通过 `session` 关联同一线程，通过 `previousAlias` 和 `alias` 区分新旧会话。会话、账号和别名仅记录摘要前 12 位。
+
+压缩后提示“无法核对本次历史”时，查 `action=handoff_mismatch` 的 `reason`。`pending_summary` 表示与待核对摘要不符，`unrecognized_summary` 表示未识别为标准外部摘要，`archived_summary` 表示摘要已归档，`invalid_summary_prefix` 表示摘要为空、位置有误或混入多份摘要。公开反馈时只需提供时间、插件版本、压缩模型设置、`action` 和 `reason`。
 
 ```powershell
 magpie log -n 100 | Select-String '"event":"session_handoff"'

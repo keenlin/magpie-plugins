@@ -36,13 +36,24 @@ keep their headers byte for byte. The official plugin does not send
 
 ## Token sources
 
-1. The Turing Shield SDK bundled with an installed WorkBuddy desktop app
-   (`/Applications/WorkBuddy.app/.../native/turing-sdk`, or
+1. The bundled **pure JS/TS Turing SDK** (`native/turing-sdk-js`, default;
+   no WorkBuddy.app or native `turing_sdk.node` required). It implements the
+   same `configure` / `fetchDeviceToken` API, requests the real risk seed
+   (`v2:` message + `signKey`) from Tencent's `/tmf` endpoint when the cached
+   seed is missing or expired (RSA key exchange + XXTEA/zlib JCE), persists
+   the refreshed seed to `~/.config/magpie-workbuddy-turing-patch/seed.json`
+   (0600), and builds the `v3:` token locally with the `#0#` device-info
+   section collected from the current system. Cached seeds are also read from
+   WorkBuddy preferences; the HistoryTicket is read from preferences or the
+   SDK's built-in default. Set `WORKBUDDY_TURING_OFFLINE_SYNTHETIC=1` only if
+   you explicitly want the synthetic offline seed fallback, or
+   `WORKBUDDY_TURING_SDK_BACKEND=native` to use the official native SDK.
+2. The official Turing Shield SDK bundled with an installed WorkBuddy desktop
+   app (`/Applications/WorkBuddy.app/.../native/turing-sdk`, or
    `WORKBUDDY_TURING_SDK_DIR`), loaded in a child process
    (`native/turing-sdk/worker.cjs`). On macOS the worker drains the dispatch
-   main queue with `bun:ffi` (Bun) or `node:ffi` (Node >= 26.1); no custom
-   native addon is needed.
-2. `WORKBUDDY_DEVICE_TOKEN_FILE`, a file containing a bare token or a
+   main queue with `bun:ffi` (Bun) or `node:ffi` (Node >= 26.1).
+3. `WORKBUDDY_DEVICE_TOKEN_FILE`, a file containing a bare token or a
    `{"token": "...", "ts": ...}` envelope.
 
 SDK tokens are cached in memory for 10 minutes (up to 24 h stale fallback);
@@ -50,8 +61,10 @@ file tokens are cached for 5 minutes; failures back off for 30 s and
 concurrent lookups share one worker. Tokens and other credentials are never
 written to logs.
 
-Environment variables: `WORKBUDDY_TURING_SDK_DIR`,
-`WORKBUDDY_DEVICE_TOKEN_FILE`, `WORKBUDDY_DEVICE_SDK_ENABLED`,
+Environment variables: `WORKBUDDY_TURING_SDK_BACKEND` (`js` default, or
+`native`), `WORKBUDDY_TURING_SDK_DIR`, `WORKBUDDY_DEVICE_TOKEN_FILE`,
+`WORKBUDDY_TURING_SEED_FILE`, `WORKBUDDY_TURING_SEED_JSON`,
+`WORKBUDDY_TURING_SEED_DOMAIN`, `WORKBUDDY_DEVICE_SDK_ENABLED`,
 `WORKBUDDY_TURING_NODE`, `WORKBUDDY_TURING_CHANNEL_ID` (default `109144`),
 `WORKBUDDY_TURING_PRODUCT_NAME`, `WORKBUDDY_TURING_PRODUCT_VERSION`,
 `WORKBUDDY_TURING_KEYCHAIN_STORAGE`, `WORKBUDDY_TURING_TIMEOUT_MS`.
