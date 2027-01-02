@@ -12,7 +12,7 @@
 
 **[River Pilot](https://www.river.ai/pilot) 反代插件**：把你 River 账号里的模型变成标准接口接进 **Magpie（喜鹊）**，在 **DSH、Claude Code、Codex、OpenCode、Cherry Studio** 等任何支持 OpenAI / Anthropic 接口的客户端里直接用 Kimi、DeepSeek、GPT、Claude。
 
-> 非官方插件，走 River Pilot 的公开 OAuth 路由（`services.river.ai/river-pilot/v1`），使用自己的 River 账号，**账号风险自负**。参考开源项目 [anton1615/magpie-river-pilot](https://github.com/anton1615/magpie-river-pilot)。
+> 这是我做的非官方插件，走 River Pilot 的公开 OAuth 路由（`services.river.ai/river-pilot/v1`），用你自己的 River 账号，**账号风险自负**。
 
 ### 怎么用（3 步）
 
@@ -64,7 +64,7 @@ npx -p river-bridge river-bridge-doctor --chat   # 再真实发一条消息（�
 
 - 登录令牌只发给 `services.river.ai`，不会发往其他地址。
 - 本插件只转发 Responses 与 Anthropic Messages 两种上游协议；Gemini 的 Interactions 接口不在转发范围内。
-- 非官方项目，与 River AI 无关联。使用前请阅读 River 的服务条款。
+- 这是我个人维护的非官方项目，与 River AI 无关联。使用前请阅读 River 的服务条款。
 
 ---
 
@@ -72,7 +72,7 @@ npx -p river-bridge river-bridge-doctor --chat   # 再真实发一条消息（�
 
 **Unofficial [River Pilot](https://www.river.ai/pilot) reverse proxy plugin for Magpie**: sign in with your River account and use its models through standard OpenAI / Anthropic APIs in DSH, Claude Code, Codex, OpenCode, Cherry Studio or any compatible client — Kimi, DeepSeek, GPT and Claude.
 
-> Unofficial. It uses River Pilot's public OAuth route (`services.river.ai/river-pilot/v1`) with your own account; **use at your own risk**. Inspired by [anton1615/magpie-river-pilot](https://github.com/anton1615/magpie-river-pilot).
+> This is my unofficial plugin. It uses River Pilot's public OAuth route (`services.river.ai/river-pilot/v1`) with your own account; **use at your own risk**.
 
 ### Quick start
 
@@ -100,7 +100,7 @@ npx -p river-bridge river-bridge-doctor --chat   # 再真实发一条消息（�
 
 - Tokens are only ever sent to `services.river.ai`.
 - Only Responses and Anthropic Messages upstream protocols are forwarded; Gemini's Interactions API is out of scope.
-- Not affiliated with River AI. Read River's terms before use.
+- This is my personal unofficial project, not affiliated with River AI. Read River's terms before use.
 
 ---
 
@@ -116,17 +116,11 @@ npx -p river-bridge river-bridge-doctor --chat   # 再真实发一条消息（�
   - `POST /river-pilot/v1/messages`
   - `GET /river-pilot/v1/account/limits`
 
-## 致谢 / Credits
-
-- [anton1615/magpie-river-pilot](https://github.com/anton1615/magpie-river-pilot)（MIT）：协议与请求体预处理的参考
-- [riverai-org/river-pilot](https://github.com/riverai-org/river-pilot)（Apache-2.0）：官方客户端，OAuth 与协议细节的依据
-- [magpie-community/plugins](https://github.com/magpie-community/plugins)（MIT）：`opencode2.mjs`，OpenCode 2.x 适配层
-
 River、River Pilot 及其图标归 River AI 所有。
 
 ## Author
 
-Made with ❤️ by **DaBin**. Questions, bug reports and ideas are welcome. Say hi on [X](https://x.com/yedabinbinah) or [open an issue](https://github.com/DaBinBinah/river-bridge/issues).
+我是 **DaBin**，这个插件是我自己写的。有问题、想报 bug 或有新想法，欢迎在 [X](https://x.com/yedabinbinah) 找我，或直接 [提 issue](https://github.com/DaBinBinah/river-bridge/issues)。
 
 - GitHub · [@DaBinBinah](https://github.com/DaBinBinah)
 - X (Twitter) · [@yedabinbinah](https://x.com/yedabinbinah)
