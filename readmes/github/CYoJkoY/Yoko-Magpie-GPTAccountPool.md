@@ -2,8 +2,12 @@
 
 GPTFree Account Pool combines an encrypted account dashboard with a native Magpie provider. Manage authorized account credentials, discover available models, and draw directly from Magpie. Codex drawing uses its dedicated Images API; ChatGPT web drawing uses a separate web session and conversation. Background maintenance is optional. **Source pool files are never modified.** Provider requests and enabled maintenance contact the account service; token refresh can rotate credentials.
 
+当前源码版本 **1.15.0**。变更与升级兼容性见 [CHANGELOG](CHANGELOG.md)，安装来源、自动更新设置和旧版排查见 [更新与发布](docs/releases.md)。源码版本不表示 GitHub Release 或 npm 已发布；管理页标题下会显示实际运行版本。
+
 ## Provider model discovery
 
+- The provider sign-in menu now includes **选择 TXT/JSON 文件导入账号（不覆盖已有凭据）**. This uses your system file picker and the same encrypted account registry as the dashboard; it does not depend on the dashboard's HTTP port. Official device authorization remains the first method. See [account onboarding and routing](docs/provider-accounts.md) for formats, permissions and troubleshooting.
+- Model discovery combines the currently verified catalogs of multiple eligible accounts, rather than stopping at the first successful account. Requests prefer accounts already verified for the requested model and use that account's own instructions. Large pools are checked in bounded batches, so the displayed list can be partial; an absent model is not proof that every account lacks permission.
 - Open **供应商状态** and select **重新接入并检查模型** to list each discovered model's ID, channel (Codex chat, Codex drawing or ChatGPT web drawing), accepted inputs, outputs and reasoning capability. Account pauses, credential changes, token expiry and maintenance eligibility changes invalidate the displayed check; refresh it after resolving the account state. Discovery does not send a generation request or verify remaining quota.
 - Codex Responses requests preserve encrypted reasoning history for stateless multi-turn calls. The provider maps Magpie's `ultra` effort to Codex `max`, requests automatic reasoning summaries unless explicitly configured, and leaves `effort: "none"` disabled. Invalid reasoning/include configuration returns a local `invalid_request` error.
 - Codex chat and **GPT Image 2** (`gpt-image-2`) use Codex OAuth. Drawing goes directly to `/backend-api/codex/images/generations` or `/images/edits`, independently of the chat catalog. It does not inherit a chat model name or its instructions.
@@ -144,6 +148,8 @@ Do not run another token-renewing application against the same copied refresh to
 Native provider call counters are kept separately in `provider-stats.json` using hashed account identifiers and no prompts, responses, emails, or tokens. They are combined with existing local usage statistics in the dashboard, do not change the account-edit revision, and are best-effort rather than billing records. Removing an account does not immediately erase its old counters; obsolete entries are pruned on a later statistics write. Delete this file separately if you need to erase those usage metadata.
 
 ### Updates and port conflicts
+
+GitHub 安装由 Magpie 按分支/标签的提交变化检测更新，固定提交不会自动提示；非社区插件应按需启用 **Automatic updates**。更新后重新打开管理页，核对运行版本；具体步骤见 [升级与排查](docs/releases.md#升级与排查)。
 
 **Upgrading from 1.1 or earlier?** Fully quit Magpie, including the tray app, and reopen it once. Older releases cannot respond to a handoff request. Closing the dashboard alone does not stop the old listener.
 
