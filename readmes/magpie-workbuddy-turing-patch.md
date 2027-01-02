@@ -1,4 +1,4 @@
-# magpie-workbuddy-turing-fix
+# magpie-workbuddy-turing-patch
 
 [![magpie plugin](https://img.shields.io/badge/magpie-plugin-5B4BFF)](https://usemagpie.ai/docs/plugins)
 [English](README.md) | [中文](README.zh.md)
