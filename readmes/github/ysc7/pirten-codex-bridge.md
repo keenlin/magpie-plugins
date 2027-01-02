@@ -163,6 +163,16 @@ export PIRTEN_NODE_BIN="$(command -v node)"
 
 > `compress_model` 的值必须是目标 Magpie 里实际存在的模型或路由组 ID，例如 `group/deepseek-v4.1-flash-1017`；不同电脑的路由组可能不同。
 
+## Pirten 看板
+
+在 Magpie → 供应商 → pirten-codex 的编辑页下方有「Pirten 看板」面板：
+
+- 填写 `auth_token` 和浏览器 `User-Agent`（保存在本机插件 Options）；
+- 显示账号邮箱/用户名/余额/并发/状态；
+- 显示 API Key 列表，可显示/隐藏、复制；
+- 显示平台通过率、合格/已判、档位、并发和最近判定记录；
+- 每 5 分钟自动刷新，也可点「刷新」。
+
 ## 已知限制
 
 - **不包含官网账号登录**：只支持 API Key；不处理 Pirten 官网的登录/通过率/refresh_token。

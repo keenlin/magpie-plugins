@@ -161,6 +161,16 @@ Open `http://127.0.0.1:37991/ui` in your browser. The server listens only on the
 - **Refresh safely.** The optional 30-second background check reads this computer's local files only. It pauses while the page is hidden, a dialog is open, records are selected, or an action is in progress. When nothing has changed, it checks a snapshot identifier rather than downloading the account list again.
 - **Review changes.** The local audit log retains up to 200 recent actions. It records the action type and number of affected records without storing email addresses, tags, or notes. Duplicate email entries skipped during import are counted.
 
+### Restore web image access through a browser
+
+If imported accounts cannot draw because ChatGPT requires a web login or browser verification, select **one enabled account** in the manager and click **网页登录并恢复绘图**. Choose an installed Microsoft Edge or Google Chrome, then click **打开独立浏览器**. The plugin includes the browser-control component, but does not download a browser.
+
+Log in to that account on the official ChatGPT page and complete any verification yourself. Return to the manager and click **保存会话并检查**. The email must match the selected account. The plugin captures only the ChatGPT session from this newly opened, isolated browser context after that confirmation, validates its expiry and renewable cookies, and encrypts the token, scoped cookies, and original User-Agent in the existing local vault. It does not open an existing browser profile, read other browser sessions, enter passwords, or solve verification challenges. Codex credentials remain separate.
+
+Cancel, timeout after 15 minutes, or closing the manager service closes the isolated browser without saving a pending login. Saving also closes it. An identity mismatch leaves it open so you can switch to the correct account; a concurrent credential update is not overwritten. Only the management page that started the login can save or cancel it. The audit log records the operation count, not the email or browser secrets.
+
+After saving, the plugin rechecks that account's web identity and image capabilities and refreshes the pool connection to clear the earlier verification pause. A saved session and a successful capability check are separate results; neither proves an image was generated. Return to **Magpie Image** for the actual image test. If verification is requested again, complete it on the official website; imported cookies do not guarantee that a separate upstream request will be accepted.
+
 ### Batch import
 
 The dialog detects the format as you type. The preview counts unique valid addresses by group, duplicates within the batch, and errors. Expand the sample to check the first five unique valid entries with masked addresses, or open the duplicate list to see which source line is retained. The first valid occurrence wins. Existing groups, tags, notes, and sign-in fields are not overwritten by default. If you explicitly enable **Update sign-in fields for existing records**, only non-empty sign-in fields in the batch replace their matching stored fields; all other record fields remain unchanged. Dropping a new file over a draft requires confirmation before replacement. An optional batch tag is added to every new record in that import.
